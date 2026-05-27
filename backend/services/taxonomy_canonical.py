@@ -276,10 +276,13 @@ COSMETICS_CATEGORIES = [
                   "compact", "compact powder", "contour", "loose powder",
                   "setting powder", "face powder", "blush", "bb cream", "cc cream",
                   "highlighter", "highlighting", "setting spray", "fixer spray",
-                  "makeup fixer", "makeup remover", "sindoor",
+                  "makeup fixer", "makeup remover", "make-up remover",
+                  "make up remover", "sindoor",
                   "tinted moisturiz", "bronzer", "rouge", "banana powder",
                   "translucent powder", "finishing powder", "color corrector",
-                  "colour corrector"]},
+                  "colour corrector", "blur powder", "bake and blur",
+                  "bake powder", "powder mat", "fndtn", "fndn", "fdn",
+                  "9to5", "9 to 5", "9-5"]},
 
     {"slug": "lips", "name": "Lips", "icon": "💋", "sort_order": 21,
      "subs": [("lipstick", "Lipstick"),
@@ -290,11 +293,15 @@ COSMETICS_CATEGORIES = [
               ("lip-primer", "Lip Primer"),
               ("lip-plumper", "Lip Plumper"),
               ("lip-tint", "Lip Tint")],
-     "keywords": ["lipstick", "liquid lipstick", "matte lip", "lip crayon",
-                  "lip pencil", "lip gloss", "lip liner", "lip primer",
-                  "lip plumper", "lip tint", "lip stain", "lip color",
-                  "lip colour", "lip & cheek tint", "lippy", "lippie",
-                  "powder bullet", "powder bullett", "lip bullet"]},
+     "keywords": ["lipstick", "lipstik", "liquid lipstick", "matte lip",
+                  "lip crayon", "lip pencil", "lip gloss", "lip liner",
+                  "lip primer", "lip plumper", "lip tint", "lip stain",
+                  "lip color", "lip colour", "lip clr", "lipcolor", "lipclr",
+                  "lip & cheek tint", "lippy", "lippie", "powder bullet",
+                  "powder bullett", "lip bullet", "color pops", "colour pops",
+                  "color crush", "colour crush", "true wear",
+                  "plump and shine", "plump & shine", "lip & cheek",
+                  "lip oil tint"]},
 
     {"slug": "eyes", "name": "Eyes", "icon": "👁️", "sort_order": 22,
      "subs": [("kajal", "Kajal"),
@@ -308,6 +315,7 @@ COSMETICS_CATEGORIES = [
               ("under-eye-concealer", "Under Eye Concealer"),
               ("contact-lenses", "Contact Lenses")],
      "keywords": ["kajal", "kohl", "eyeliner", "eye liner", "mascara",
+                  "eye drama", "shine line", "gloss artist",
                   "eye shadow", "eyeshadow", "eyebrow", "eye brow",
                   "brow pencil", "brow gel", "brow powder", "brow enhancer",
                   "false lash", "false eyelash", "eye primer",
@@ -408,6 +416,63 @@ COSMETICS_PROMO_SECTIONS = [
 
 
 
+# ============================================================
+# Definitive keyword tiers — these ALWAYS win the niche, even
+# if the other niche has more "soft" keyword hits. Solves the
+# "Lakme Vit C Superglow Concealer" problem (Vit C + Niacinamide
+# beat Concealer in the soft-hit counter, but Concealer is clearly
+# a cosmetic).
+# ============================================================
+_DEFINITE_COSMETICS_KW = [
+    "concealer", "foundation", "fndtn", "fndn", " fdn ", "fdn-", " fdn,",
+    "compact", "blush", "bronzer", "highlighter", "contour",
+    "lipstick", "lipstik", "lipcolor", "lipclr", "lip clr", "lip color",
+    "lip colour", "color pops", "colour pops", "color crush", "colour crush",
+    "true wear", "liquid lip", "matte lip", "lip crayon", "lip gloss",
+    "lip liner", "lip plumper", "lip tint", "lippy", "lippie",
+    "powder bullet", "plump and shine", "plump & shine",
+    "mascara", "kajal", "kohl", "eyeliner", "eye liner",
+    "eye drama", "shine line", "gloss artist", "eye shadow", "eyeshadow",
+    "eyebrow pencil", "brow pencil", "brow gel", "brow powder", "brow enhancer",
+    "false lash", "false eyelash", "fake lash",
+    "nail polish", "nail enamel", "nail lacquer", "nail paint", "nail art",
+    "sindoor", "bb cream", "cc cream", "9to5", "9 to 5", "9-5", "9 5",
+    "setting spray", "fixer spray", "makeup fixer", "makeup remover",
+    "make-up remover", "make up remover",
+    "tinted moisturiz", "color corrector", "colour corrector",
+    "lip primer", "eye primer", "face primer",
+    "loose powder", "setting powder", "compact powder", "face powder",
+    "banana powder", "translucent powder", "finishing powder",
+    "blur powder", "bake powder", "bake and blur", "powder mat",
+    "makeup brush", "beauty sponge", "brush set", "brush cleaner",
+    "eyelash curler", "eyebrow",
+    "eye palette", "lip palette", "blush palette", "contour palette",
+    "eye shadow palette",
+    " palette",  # noun-form
+    "contact lens", "sharpner", "sharpener",
+]
+
+_DEFINITE_SKINCARE_KW = [
+    "sunscreen", "sunblock", " spf ", "spf 30", "spf 40", "spf 50",
+    "face wash", "facewash", "face cleanse", "facial wash",
+    "face scrub", "face mask", "sheet mask", "clay mask", "mud mask",
+    "sleeping mask", "body wash", "body lotion", "body butter",
+    "body scrub", "body oil", "shower gel", "shower oil",
+    "hand cream", "foot cream",
+    "acne patch", "pimple patch", "spot corrector", "scar gel", "scar treatment",
+    "barrier repair", "cica cream", "ceramide cream", "recovery balm",
+    "facial oil", "face oil", "lip balm", "lip mask", "lip scrub", "lip oil",
+    "micellar", "cleansing balm", "rosewater", "toner mist", "face mist",
+]
+
+_HAIRCARE_KW = [
+    "shampoo", "conditioner", "hair oil", "hair serum", "hair spray",
+    "hair mask", "hair gel", "hair color", "hair colour", "hair dye",
+    "hair pack", "hair fall", "hair growth", "hair tonic", "hair cream",
+    "hair tool", "hair brush", "hair wax", "scalp", "anti-dandruff",
+    "anti dandruff",
+]
+
 # Niche detection — used when product name alone is ambiguous
 _COSMETICS_HARD_KW = [
     "lipstick", "lippy", "lippie", "lip love", "lip gloss", "lip liner",
@@ -440,18 +505,22 @@ _COSMETICS_BRANDS = {
 }
 
 _SKINCARE_HARD_KW = [
-    "serum", "moisturiz", "moisturis", "sunscreen", "sunblock", "spf", "toner",
-    "cleanser", "face wash", "facewash", "face cleanse", "face foam", "facial foam",
-    "face scrub", "face mask", "sheet mask", "clay mask", "mud mask",
-    "sleeping mask", "lip balm", "lip mask", "lip scrub", "lip oil",
+    "serum", "moisturiz", "moisturis", "moistrsr", "moistrsr",
+    "day creme", "night creme", "creme moistrsr",
+    "sunscreen", "sunblock", "sunscrn", "spf", "toner",
+    "cleanser", "face wash", "facewash", "face cleanse", "face foam",
+    "facial foam",
+    "face scrub", "face mask", "sheet mask", "clay mask", "clay pack",
+    "mud mask", "sleeping mask",
+    "lip balm", "lip mask", "lip scrub", "lip oil",
     "body lotion", "body wash", "body butter", "body scrub", "body oil",
     "hand cream", "foot cream", "shower gel", "shower oil",
     "face oil", "facial oil", "essence", "ampoule",
-    "cica", "ceramide", "retinol", "retinal", "niacinamide", "hyaluronic",
-    "vitamin c", "vit c", "vit-c", "salicylic", "glycolic", "lactic",
-    "kojic", "azelaic", "bakuchiol",
+    "cica", "ceramide", "retinol", "retinal", "niacinamide", "niacinmide",
+    "hyaluronic", "vitamin c", "vit c", "vit-c", "salicylic", "glycolic",
+    "lactic", "kojic", "azelaic", "bakuchiol",
     "eye cream", "eye gel", "under eye serum", "under-eye serum",
-    "acne patch", "pimple patch", "spot corrector", "scar gel",
+    "acne patch", "pimple patch", "spot corrector", "scar gel", "spot gel",
     "barrier repair", "recovery balm", "after sun",
     "micellar", "cleansing balm", "exfoliat", "peeling solution",
     "facial wash", "face mist", "rosewater",
@@ -480,23 +549,44 @@ def classify_product(name: str, description: str = "", brand: str = "",
     """
     full = _normalize(f"{name} {description} {brand}")
 
-    # 1. Niche detection
+    # 1. Niche detection — definitive keywords win first, soft counters second.
     niche = (current_niche or "").lower() or None
-    cosm_hits = sum(1 for k in _COSMETICS_HARD_KW if k in full)
-    skin_hits = sum(1 for k in _SKINCARE_HARD_KW if k in full)
-    # Brand hint — first word of name is often the brand (e.g. "Lakme 9to5 ...")
-    first_word = (name or "").strip().split()[:2]
-    brand_hint_text = " ".join(first_word).lower()
-    is_cosm_brand = any(b in brand_hint_text for b in _COSMETICS_BRANDS)
-    if is_cosm_brand and skin_hits == 0:
-        cosm_hits += 2  # boost cosmetics signal when brand says so
-    if cosm_hits > skin_hits and cosm_hits > 0:
+
+    # Tier 1 — HAIRCARE (exclude from cosmetics/skincare entirely)
+    if any(k in full for k in _HAIRCARE_KW):
+        niche = "haircare"
+        return {"niche": "haircare", "category": None, "subcategory": None,
+                "concerns": [], "unclassified": False}
+
+    # Tier 2 — Definitive cosmetics (concealer/foundation/lipstick/etc.) always win
+    def_cosm = any(k in full for k in _DEFINITE_COSMETICS_KW)
+    def_skin = any(k in full for k in _DEFINITE_SKINCARE_KW)
+    if def_cosm and not def_skin:
         niche = "cosmetics"
-    elif skin_hits > 0:
+    elif def_skin and not def_cosm:
         niche = "skincare"
-    elif niche not in ("skincare", "cosmetics"):
-        # Final fallback — if currently anti-aging, keep it (flagship line)
-        niche = niche if niche == "anti-aging" else "skincare"
+    elif def_cosm and def_skin:
+        # Both present — use longest-match to decide
+        def cosm_longest():
+            return max((len(k) for k in _DEFINITE_COSMETICS_KW if k in full), default=0)
+        def skin_longest():
+            return max((len(k) for k in _DEFINITE_SKINCARE_KW if k in full), default=0)
+        niche = "cosmetics" if cosm_longest() >= skin_longest() else "skincare"
+    else:
+        # Tier 3 — Soft keyword counters + brand hint
+        cosm_hits = sum(1 for k in _COSMETICS_HARD_KW if k in full)
+        skin_hits = sum(1 for k in _SKINCARE_HARD_KW if k in full)
+        first_word = (name or "").strip().split()[:2]
+        brand_hint_text = " ".join(first_word).lower()
+        is_cosm_brand = any(b in brand_hint_text for b in _COSMETICS_BRANDS)
+        if is_cosm_brand and skin_hits == 0:
+            cosm_hits += 2
+        if cosm_hits > skin_hits and cosm_hits > 0:
+            niche = "cosmetics"
+        elif skin_hits > 0:
+            niche = "skincare"
+        elif niche not in ("skincare", "cosmetics"):
+            niche = niche if niche == "anti-aging" else "skincare"
 
     # 2. Category match (only within the resolved niche)
     cat_pool = COSMETICS_CATEGORIES if niche == "cosmetics" else SKINCARE_CATEGORIES
@@ -509,44 +599,49 @@ def classify_product(name: str, description: str = "", brand: str = "",
                     best_cat_score = len(kw)
                     best_cat = cat
     if best_cat is None:
-        # No keyword matched. Use niche-appropriate generic bucket so the
-        # product is still browsable, but mark it for manual review.
-        # NOTE: previously defaulted to "moisturizers" which polluted that
-        # category with 2,800+ unrelated cosmetics products.
-        if niche == "cosmetics":
-            best_cat = next(c for c in COSMETICS_CATEGORIES if c["slug"] == "face-makeup")
-        elif niche == "anti-aging":
-            best_cat = next(c for c in SKINCARE_CATEGORIES if c["slug"] == "anti-aging-products")
-        else:
-            # Skincare uncategorized — park under "specialized" via barrier-care
-            best_cat = next(c for c in SKINCARE_CATEGORIES if c["slug"] == "barrier-care")
-        unclassified = True
-    else:
-        unclassified = False
+        # No keyword matched. Leave category as NULL so unmatched products
+        # don't pollute a fallback bucket. They'll be browsable via the niche
+        # filter ("All cosmetics") and admin can curate them via `needs_review`.
+        return {
+            "niche": niche,
+            "category": None,
+            "subcategory": None,
+            "concerns": [],
+            "unclassified": True,
+        }
+    unclassified = False
 
     # 3. Subcategory — pick a sub whose name-words are present in full text.
     # Composite names like "BB & CC Cream" are split into individual phrases
-    # ("bb cream", "cc cream") so partial matches still work.
+    # ("bb cream", "cc cream") so partial matches still work. Also strips
+    # trailing "s" so "Highlighters" sub matches products saying "highlighter".
     best_sub_slug = None
     best_sub_score = 0
     for sub_slug, sub_name in best_cat.get("subs", []):
         phrases = {sub_name.lower(), sub_slug.replace("-", " ")}
+        # Singular form (strip plural-s)
+        if sub_name.lower().endswith("s"):
+            phrases.add(sub_name.lower().rstrip("s"))
+        sub_slug_words = sub_slug.replace("-", " ")
+        if sub_slug_words.endswith("s"):
+            phrases.add(sub_slug_words.rstrip("s"))
         # Split on "&" or "/" — try each piece + the suffix word.
         if "&" in sub_name or "/" in sub_name:
             parts = re.split(r"\s*[&/]\s*", sub_name)
             if len(parts) >= 2:
-                suffix = parts[-1].strip().split()[-1].lower()  # last word e.g. "Cream"
+                suffix = parts[-1].strip().split()[-1].lower()
                 for p in parts[:-1]:
                     p_clean = p.strip().lower()
                     if p_clean:
-                        phrases.add(f"{p_clean} {suffix}")  # "bb cream", "cc cream"
-                        phrases.add(p_clean)  # "bb", "cc"
-        # Also try just-the-noun-form (e.g. "Eye Shadow Palette" -> "eyeshadow")
+                        phrases.add(f"{p_clean} {suffix}")
+                        phrases.add(p_clean)
+        # First word of sub name (e.g. "Eye Shadow Palette" → "eye")
         first_word = sub_name.lower().split()[0]
-        phrases.add(first_word)
+        if len(first_word) >= 4:  # avoid noise like "eye" matching too broadly
+            phrases.add(first_word)
 
         for phrase in phrases:
-            if len(phrase) < 2:
+            if len(phrase) < 3:
                 continue
             if phrase in full and len(phrase) > best_sub_score:
                 best_sub_score = len(phrase)
@@ -818,20 +913,18 @@ async def reclassify_all_products(db, batch_log: int = 500) -> dict:
          "niche": 1, "category": 1, "subcategory": 1, "concerns": 1}
     )
     async for prod in cur:
-        # Preserve the flagship anti-aging niche; for everything else re-classify.
-        if prod.get("niche") == "anti-aging":
-            # Still ensure concerns + category remain valid; skip niche flip.
-            current_niche = "anti-aging"
-        else:
-            current_niche = prod.get("niche")
+        # Re-classify everything. Flagship anti-aging products are detected
+        # by name/description content, not by a sticky niche flag.
         result = classify_product(
             name=prod.get("name") or "",
             description=prod.get("description") or "",
             brand=prod.get("brand") or "",
-            current_niche=current_niche,
+            current_niche=prod.get("niche"),
         )
-        # Don't overwrite anti-aging niche back to skincare automatically.
-        if current_niche == "anti-aging":
+        # Preserve flagship anti-aging niche ONLY for Celesta Glow products
+        # that already had it AND the classifier didn't detect haircare/cosmetics.
+        if (prod.get("niche") == "anti-aging" and result["niche"] == "skincare"
+                and "celesta glow" in (prod.get("name") or "").lower()):
             result["niche"] = "anti-aging"
 
         upd = {
@@ -850,7 +943,98 @@ async def reclassify_all_products(db, batch_log: int = 500) -> dict:
             counters["by_subcat"][result["subcategory"]] = counters["by_subcat"].get(result["subcategory"], 0) + 1
         if counters["updated"] % batch_log == 0:
             logger.info(f"[taxonomy_canonical] reclassified {counters['updated']} products...")
+    # Auto-deactivate empty (sub)categories so the hub UI doesn't show empty tiles.
+    cleanup = await cleanup_empty_taxonomy(db)
+    counters["cleanup"] = cleanup
     return counters
+
+
+# ============================================================
+# CLEANUP — deactivate categories/subcategories with 0 products
+# ============================================================
+async def cleanup_empty_taxonomy(db) -> dict:
+    """Set is_active=False on category/subcategory rows that have no products.
+    Parents (is_parent=True) with at least one active child stay active.
+
+    The user spec said: "Some subcategory, it is zero products. So remove
+    that. That is not needed." This is the implementation.
+    """
+    # 1. Count products per category slug (matches either `category` or `subcategory`)
+    counts_by_slug: dict[str, int] = {}
+    async for p in db.products.find({"is_active": True}, {"_id": 0, "category": 1, "subcategory": 1}):
+        for k in (p.get("category"), p.get("subcategory")):
+            if k:
+                counts_by_slug[k] = counts_by_slug.get(k, 0) + 1
+
+    # 2. Walk every category row in db.categories and toggle is_active accordingly.
+    deactivated, reactivated = [], []
+    cur = db.categories.find(
+        {"niche": {"$in": ["skincare", "cosmetics"]}},
+        {"_id": 0, "slug": 1, "name": 1, "is_parent": 1, "parent": 1, "is_active": 1, "niche": 1}
+    )
+    rows = await cur.to_list(length=None)
+
+    # Group children by parent so we can keep a parent active if it has 1+ active child.
+    children_by_parent: dict[str, list[dict]] = {}
+    parents: list[dict] = []
+    for r in rows:
+        if r.get("is_parent"):
+            parents.append(r)
+        elif r.get("parent"):
+            children_by_parent.setdefault(r["parent"], []).append(r)
+
+    # 2a. Toggle children
+    for parent, kids in children_by_parent.items():
+        for kid in kids:
+            cnt = counts_by_slug.get(kid["slug"], 0)
+            want_active = cnt > 0
+            if want_active != kid.get("is_active", True):
+                await db.categories.update_one(
+                    {"slug": kid["slug"], "niche": kid["niche"]},
+                    {"$set": {"is_active": want_active, "product_count": cnt}}
+                )
+                (reactivated if want_active else deactivated).append(kid["slug"])
+            else:
+                # Refresh product_count even when active state unchanged
+                await db.categories.update_one(
+                    {"slug": kid["slug"], "niche": kid["niche"]},
+                    {"$set": {"product_count": cnt}}
+                )
+
+    # 2b. Toggle parents — deactivate parent only if ALL children are empty AND parent itself is empty.
+    for p in parents:
+        parent_own = counts_by_slug.get(p["slug"], 0)
+        kids = children_by_parent.get(p["slug"], [])
+        any_kid_has = any(counts_by_slug.get(k["slug"], 0) > 0 for k in kids)
+        want_active = parent_own > 0 or any_kid_has
+        if want_active != p.get("is_active", True):
+            await db.categories.update_one(
+                {"slug": p["slug"], "niche": p["niche"]},
+                {"$set": {"is_active": want_active, "product_count": parent_own}}
+            )
+            (reactivated if want_active else deactivated).append(p["slug"])
+
+    # 3. Mirror to db.subcategories collection.
+    sub_cur = db.subcategories.find(
+        {"niche": {"$in": ["skincare", "cosmetics"]}},
+        {"_id": 0, "slug": 1, "niche": 1, "is_active": 1}
+    )
+    async for s in sub_cur:
+        cnt = counts_by_slug.get(s["slug"], 0)
+        want_active = cnt > 0
+        await db.subcategories.update_one(
+            {"slug": s["slug"], "niche": s["niche"]},
+            {"$set": {"is_active": want_active, "product_count": cnt}}
+        )
+
+    return {
+        "deactivated": len(deactivated),
+        "reactivated": len(reactivated),
+        "deactivated_slugs": deactivated[:50],
+        "total_categories_scanned": len(rows),
+    }
+
+
 
 
 # ============================================================

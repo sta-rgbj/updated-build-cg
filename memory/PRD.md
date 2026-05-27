@@ -55,10 +55,26 @@
 - `POST /api/admin/taxonomy/recompute-tags`
 - `POST /api/admin/products/dedupe?dry_run=true|false`
 
+### Jan 2026 — Tiered classifier + haircare extraction + auto-cleanup
+- New **definitive keyword tiers** in `classify_product` — concealer / foundation / lipstick / mascara / kajal etc. ALWAYS win the niche, overriding skincare ingredient names (Vit C / Niacinamide / Hyaluronic) that previously misled the counter.
+- **Haircare niche** auto-detected (shampoo / conditioner / hair oil / hair serum etc.) — 177 products extracted from cosmetics; they no longer pollute the makeup hub.
+- **Empty-subcategory auto-cleanup** — `cleanup_empty_taxonomy()` sets `is_active=false` on subcats with 0 products; the `/api/categories` endpoint already filters by `is_active=true`, so empty tiles auto-hide on the cosmetics/skincare hub. 41 empty subcats are currently hidden (Tinted Moisturizer, Under-Eye Concealer, False Eyelashes, Contact Lenses, all kit subcats, etc.). Re-enables them automatically when products are added.
+- Unclassified products now leave `category=null` (instead of polluting a fallback bucket) — they're still browsable via the niche filter, and marked `needs_review=true` for admin curation.
+- Brand-aware niche detection (Lakme, Maybelline, Sugar, Faces, MAC, Elle 18, Swiss Beauty, Mamaearth Makeup, etc.).
+- Singular/plural matcher (Highlighter ↔ Highlighters, False Eyelash ↔ False Eyelashes).
+
+### Distribution after final reclassify
+- Niches: skincare 2,516 · cosmetics 5,165 · haircare 177 · anti-aging 5
+- Top subcats: Lipstick 684, Nail Polish 460, Foundation 374, Concealer 242, Liquid Lipstick 170, Blush 168, Face Wash 162, Compact 145, Eyeliner 117, Kajal 97, Lip Liner 84, Lip Balm 75, Highlighters 73, Mascara 73, Body Lotion 64, Sheet Mask 58, Lip Gloss 58, Lip Crayon 52, Eye Shadow 176, BB & CC 30, Setting Spray 20, Multi-Palettes 120.
+
+### Jan 2026 — Operator playbook
+- **`/app/PROMPT_FOR_BULK_REIMPORT.md`** — copy-paste prompt template the user gives E1 after every bulk upload. Contains the full taxonomy reference (niches · concerns · categories · subcategories · tags · brand list) + a 7-step routing prompt.
+
 ## Backlog
-- **P0:** Send the ~9.7k product CSV/Excel — current DB has 7,863; new import will auto-classify on the way in.
-- **P1:** Frontend — render the Featured Nav strip (12 chips) and the 3 Promo Sections on `/cosmetics`. Backend ready; UI not yet wired.
-- **P1:** Hook the reclassifier into `bulk_import_service` so future imports auto-classify on insert.
-- **P1:** Admin UI to flip `manual:tag` overrides + view `needs_review=true` products.
+- **P0:** Send the ~9.7k product CSV/Excel — current DB has 7,863; new import will auto-classify + auto-cleanup on the way in.
+- **P0:** ~2,439 products still classified with `category=null` (mostly brand-line cosmetics like "Lakme True Wear", "Elle 18 Color Pops") — keyword coverage can be expanded incrementally; admin-curate via `needs_review` flag in the meantime.
+- **P1:** Frontend — render Featured Nav strip + 3 Promo Sections on `/cosmetics`. Backend ready; UI not yet wired.
+- **P1:** Hook reclassifier into `bulk_import_service` so future imports auto-classify on insert.
 - **P2:** Razorpay / Cloudinary / SendGrid / Delhivery / WhatsApp API keys.
-- **P2:** Shade-finder backend for "Find Your Perfect Match" section.
+
+## New admin endpoints (require X-Admin-Token)

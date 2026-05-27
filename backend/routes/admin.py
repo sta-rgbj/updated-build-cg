@@ -633,6 +633,15 @@ async def admin_recompute_tags(admin: bool = Depends(verify_admin)):
     return await compute_product_tags(db)
 
 
+@router.post("/taxonomy/cleanup-empty")
+async def admin_cleanup_empty_taxonomy(admin: bool = Depends(verify_admin)):
+    """Auto-deactivate (sub)categories that have no products. Hides them from
+    the Cosmetics/Skincare hub UIs without deleting them — reactivates when a
+    product is added later via the same endpoint."""
+    from services.taxonomy_canonical import cleanup_empty_taxonomy
+    return await cleanup_empty_taxonomy(db)
+
+
 @router.post("/products/dedupe")
 async def admin_dedupe_products(dry_run: bool = False, admin: bool = Depends(verify_admin)):
     """Find products with identical names, keep the best one (most reviews +
