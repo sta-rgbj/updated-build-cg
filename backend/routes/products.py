@@ -229,7 +229,13 @@ async def get_all_products(
     if niche:
         query["niche"] = niche
     if category:
-        query["category"] = category
+        # Match the parent category OR a child subcategory with this slug.
+        # This lets the Cosmetics hub fetch counts via ?category=foundation
+        # even though the product is stored as category=face-makeup + subcategory=foundation.
+        query["$or"] = (query.get("$or") or []) + [
+            {"category": category},
+            {"subcategory": category},
+        ]
     if concern:
         query["concerns"] = concern
     if subcategory:

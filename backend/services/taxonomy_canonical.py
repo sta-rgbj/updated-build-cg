@@ -250,100 +250,194 @@ SKINCARE_CATEGORIES = [
 
 
 # ============================================================
-# COSMETICS — 6 main categories with rich sub-categories
-# (NOTE: user will provide a final cosmetics list; this is a sane
-# default that covers the standard makeup taxonomy.)
+# COSMETICS — 7 main categories with subs (user's Jan 2026 spec)
+# Structure: Makeup > {Face, Lips, Eyes, Nails, Tools & Brushes,
+#                      Multi-Functional Palettes, Makeup Kits & Combos}
+# Each category has a "Complete X Collection" virtual entry handled
+# on the frontend by listing all products in the category (no DB row).
 # ============================================================
 COSMETICS_CATEGORIES = [
     {"slug": "face-makeup", "name": "Face", "icon": "🎭", "sort_order": 20,
-     "subs": [("foundation", "Foundation"), ("concealer", "Concealer"),
-              ("bb-cream", "BB Cream"), ("cc-cream", "CC Cream"),
-              ("primer", "Primer"), ("compact", "Compact"),
-              ("loose-powder", "Loose Powder"), ("setting-powder", "Setting Powder"),
-              ("blush", "Blush"), ("bronzer", "Bronzer"),
-              ("highlighter", "Highlighter"), ("contour", "Contour"),
-              ("setting-spray", "Setting Spray"), ("tinted-moisturizer", "Tinted Moisturizer"),
-              ("color-corrector", "Color Corrector"), ("face-mist-makeup", "Face Mist"),
-              ("sindoor", "Sindoor")],
-     "keywords": ["foundation", "concealer", "bb cream", "cc cream", "face primer",
-                  "compact", "loose powder", "setting powder", "face powder",
-                  "compact powder", "banana powder", "finishing powder", "translucent powder",
-                  "blush", "bronzer", "rouge", "highlighter", "highlighting",
-                  "contour", "setting spray", "fixer spray", "makeup fixer",
-                  "tinted moisturiz", "color corrector", "colour corrector",
-                  "sindoor", "primer"]},
+     "subs": [("face-primer", "Face Primer"),
+              ("concealer", "Concealer"),
+              ("foundation", "Foundation"),
+              ("compact", "Compact"),
+              ("contour", "Contour"),
+              ("loose-powder", "Loose Powder"),
+              ("blush", "Blush"),
+              ("bb-cc-cream", "BB & CC Cream"),
+              ("highlighters", "Highlighters"),
+              ("setting-spray", "Setting Spray"),
+              ("makeup-remover", "Makeup Remover"),
+              ("sindoor", "Sindoor"),
+              ("tinted-moisturizer", "Tinted Moisturizer"),
+              ("bronzer", "Bronzer")],
+     "keywords": ["face primer", "primer", "concealer", "foundation",
+                  "compact", "compact powder", "contour", "loose powder",
+                  "setting powder", "face powder", "blush", "bb cream", "cc cream",
+                  "highlighter", "highlighting", "setting spray", "fixer spray",
+                  "makeup fixer", "makeup remover", "sindoor",
+                  "tinted moisturiz", "bronzer", "rouge", "banana powder",
+                  "translucent powder", "finishing powder", "color corrector",
+                  "colour corrector"]},
+
     {"slug": "lips", "name": "Lips", "icon": "💋", "sort_order": 21,
-     "subs": [("lipstick", "Lipstick"), ("liquid-lipstick", "Liquid Lipstick"),
-              ("matte-lipstick", "Matte Lipstick"), ("lip-crayon", "Lip Crayon"),
-              ("lip-gloss", "Lip Gloss"), ("lip-liner", "Lip Liner"),
-              ("lip-tint", "Lip Tint"), ("lip-stain", "Lip Stain"),
-              ("lip-plumper", "Lip Plumper"), ("lip-primer", "Lip Primer")],
-     "keywords": ["lipstick", "liquid lipstick", "matte lip", "lip crayon", "lip pencil",
-                  "lip gloss", "lip liner", "lip tint", "lip stain", "lip plumper",
-                  "lip color", "lip colour", "lip & cheek tint", "lippy", "lippie",
+     "subs": [("lipstick", "Lipstick"),
+              ("liquid-lipstick", "Liquid Lipstick"),
+              ("lip-crayon", "Lip Crayon"),
+              ("lip-gloss", "Lip Gloss"),
+              ("lip-liner", "Lip Liner"),
+              ("lip-primer", "Lip Primer"),
+              ("lip-plumper", "Lip Plumper"),
+              ("lip-tint", "Lip Tint")],
+     "keywords": ["lipstick", "liquid lipstick", "matte lip", "lip crayon",
+                  "lip pencil", "lip gloss", "lip liner", "lip primer",
+                  "lip plumper", "lip tint", "lip stain", "lip color",
+                  "lip colour", "lip & cheek tint", "lippy", "lippie",
                   "powder bullet", "powder bullett", "lip bullet"]},
+
     {"slug": "eyes", "name": "Eyes", "icon": "👁️", "sort_order": 22,
-     "subs": [("kajal", "Kajal"), ("eyeliner", "Eyeliner"),
-              ("liquid-eyeliner", "Liquid Eyeliner"), ("gel-eyeliner", "Gel Eyeliner"),
-              ("mascara", "Mascara"), ("eye-shadow", "Eye Shadow"),
-              ("eye-shadow-palette", "Eye Shadow Palette"),
-              ("eyebrow-pencil", "Eyebrow Pencil"), ("eyebrow-gel", "Eyebrow Gel"),
-              ("brow-powder", "Brow Powder"), ("eye-primer", "Eye Primer"),
-              ("false-lashes", "False Eyelashes"),
-              ("under-eye-concealer-makeup", "Under-Eye Concealer"),
-              ("eye-makeup-remover", "Eye Makeup Remover")],
+     "subs": [("kajal", "Kajal"),
+              ("eyeliner", "Eyeliner"),
+              ("mascara", "Mascara"),
+              ("eye-shadow", "Eye Shadow"),
+              ("eyebrow-enhancers", "Eye Brow Enhancers"),
+              ("eye-primer", "Eye Primer"),
+              ("false-eyelashes", "False Eyelashes"),
+              ("eye-makeup-remover", "Eye Makeup Remover"),
+              ("under-eye-concealer", "Under Eye Concealer"),
+              ("contact-lenses", "Contact Lenses")],
      "keywords": ["kajal", "kohl", "eyeliner", "eye liner", "mascara",
-                  "eye shadow", "eyeshadow", "eyebrow", "eye brow", "brow pencil",
-                  "brow gel", "brow powder", "false lash", "false eyelash",
-                  "eye primer", "eye makeup remover", "eyeconic"]},
+                  "eye shadow", "eyeshadow", "eyebrow", "eye brow",
+                  "brow pencil", "brow gel", "brow powder", "brow enhancer",
+                  "false lash", "false eyelash", "eye primer",
+                  "eye makeup remover", "under eye concealer", "eyeconic",
+                  "contact lens"]},
+
     {"slug": "nails", "name": "Nails", "icon": "💅", "sort_order": 23,
-     "subs": [("nail-polish", "Nail Polish"), ("nail-enamel", "Nail Enamel"),
-              ("nail-art", "Nail Art"), ("nail-care", "Nail Care"),
+     "subs": [("nail-polish", "Nail Polish"),
+              ("nail-enamel", "Nail Enamel"),
+              ("nail-art", "Nail Art"),
+              ("nail-care", "Nail Care"),
               ("nail-strengthener", "Nail Strengthener"),
-              ("cuticle-oil", "Cuticle Oil"), ("nail-remover", "Nail Polish Remover")],
-     "keywords": ["nail polish", "nail enamel", "nail lacquer", "nail color", "nail colour",
-                  "nail art", "nail care", "nail strengthener", "cuticle", "nail remover"]},
+              ("cuticle-oil", "Cuticle Oil"),
+              ("nail-remover", "Nail Polish Remover")],
+     "keywords": ["nail polish", "nail enamel", "nail lacquer", "nail color",
+                  "nail colour", "nail paint", "nail art", "nail care",
+                  "nail strengthener", "cuticle", "nail remover"]},
+
     {"slug": "tools-brushes", "name": "Tools & Brushes", "icon": "🖌️", "sort_order": 24,
-     "subs": [("face-brush", "Face Brush"), ("eye-brush", "Eye Brush"),
-              ("lip-brush", "Lip Brush"), ("brush-set", "Brush Sets"),
-              ("brush-cleaner", "Brush Cleaners"),
-              ("beauty-sponge", "Sponges & Blenders"),
-              ("eyelash-curler", "Eyelash Curlers"),
-              ("tweezer", "Tweezers"), ("sharpener", "Sharpeners"),
-              ("mirror", "Mirrors"), ("makeup-pouch", "Makeup Pouches")],
-     "keywords": ["makeup brush", "face brush", "eye brush", "lip brush", "brush set",
-                  "brush cleaner", "beauty sponge", "puff", "blender",
-                  "eyelash curler", "tweezer", "sharpener", "compact mirror",
-                  "makeup pouch", "makeup bag"]},
-    {"slug": "makeup-kits", "name": "Makeup Kits & Combos", "icon": "🎁", "sort_order": 25,
-     "subs": [("starter-kit", "Starter Kits"), ("travel-kit", "Travel Kits"),
-              ("bridal-kit", "Bridal Kits"), ("gift-set", "Gift Sets"),
-              ("multi-palette", "Multi-Functional Palettes")],
-     "keywords": ["makeup kit", "makeup set", "starter kit", "travel kit", "bridal kit",
-                  "gift set", "gift box", "combo set", "multi-use palette"]},
+     "subs": [("face-brush", "Face Brush"),
+              ("eye-brush", "Eye Brush"),
+              ("lip-brush", "Lip Brush"),
+              ("brush-sets", "Brush Sets"),
+              ("brush-cleaners", "Brush Cleaners"),
+              ("sponges-applicators", "Sponges & Applicators"),
+              ("eyelash-curlers", "Eyelash Curlers"),
+              ("tweezers", "Tweezers"),
+              ("sharpeners", "Sharpeners"),
+              ("mirrors", "Mirrors"),
+              ("makeup-pouches", "Makeup Pouches")],
+     "keywords": ["makeup brush", "face brush", "eye brush", "lip brush",
+                  "brush set", "brush cleaner", "beauty sponge", "puff",
+                  "blender", "applicator", "eyelash curler", "tweezer",
+                  "sharpener", "compact mirror", "makeup pouch", "makeup bag"]},
+
+    {"slug": "multi-palettes", "name": "Multi-Functional Makeup Palettes",
+     "icon": "🎨", "sort_order": 25,
+     "subs": [("eye-shadow-palette", "Eye Shadow Palette"),
+              ("face-palette", "Face Palette"),
+              ("lip-palette", "Lip Palette"),
+              ("cheek-palette", "Cheek Palette"),
+              ("all-in-one-palette", "All-In-One Palette")],
+     "keywords": ["palette", "eye shadow palette", "eyeshadow palette",
+                  "face palette", "lip palette", "cheek palette",
+                  "multi-use palette", "all-in-one palette", "blush palette",
+                  "contour palette", "highlighter palette"]},
+
+    {"slug": "makeup-kits", "name": "Makeup Kits & Combos", "icon": "🎁", "sort_order": 26,
+     "subs": [("starter-kit", "Starter Kits"),
+              ("travel-kit", "Travel Kits"),
+              ("bridal-kit", "Bridal Kits"),
+              ("gift-set", "Gift Sets"),
+              ("combo-set", "Combo Sets")],
+     "keywords": ["makeup kit", "makeup set", "starter kit", "travel kit",
+                  "bridal kit", "gift set", "gift box", "combo set",
+                  "combo pack"]},
 ]
+
+
+# ============================================================
+# COSMETICS HOMEPAGE CONFIG (user's Jan 2026 spec)
+# Featured nav strip + promo sections rendered on /cosmetics page.
+# Each entry has `kind`: "tag" (filter by tags array), "subcategory"
+# (filter by subcategory slug), "category" (filter by category slug),
+# "subcategory-group" (multi-subcategory OR), or "collection" (curated
+# handpicked list — admin-managed).
+# ============================================================
+COSMETICS_FEATURED_NAV = [
+    {"slug": "bestseller", "label": "Bestseller", "kind": "tag", "value": "bestseller"},
+    {"slug": "new-launch", "label": "New Launch", "kind": "tag", "value": "new_launch"},
+    {"slug": "bridal-store", "label": "Bridal Store", "kind": "collection",
+     "value": "bridal-store"},
+    {"slug": "base-makeup-routine", "label": "Base Makeup Routine", "kind": "collection",
+     "value": "base-makeup-routine"},
+    {"slug": "foundation", "label": "Foundation", "kind": "subcategory", "value": "foundation"},
+    {"slug": "concealer", "label": "Concealer", "kind": "subcategory", "value": "concealer"},
+    {"slug": "eye-shadow", "label": "Eye Shadow", "kind": "subcategory", "value": "eye-shadow"},
+    {"slug": "eyeliner-kajals", "label": "Eyeliner & Kajals", "kind": "subcategory-group",
+     "value": ["eyeliner", "kajal"]},
+    {"slug": "mascara", "label": "Mascara", "kind": "subcategory", "value": "mascara"},
+    {"slug": "lipstick", "label": "Lipstick", "kind": "subcategory", "value": "lipstick"},
+    {"slug": "nail-polish", "label": "Nail Polish", "kind": "subcategory", "value": "nail-polish"},
+    {"slug": "tools-brushes", "label": "Tools & Brushes", "kind": "category",
+     "value": "tools-brushes"},
+]
+
+COSMETICS_PROMO_SECTIONS = [
+    {"slug": "best-of-makeup", "title": "Best Of Makeup",
+     "subtitle": "Top-rated picks loved by thousands",
+     "kind": "tag", "value": "bestseller", "limit": 12},
+    {"slug": "brands-you-will-love", "title": "Brands You Will Love",
+     "subtitle": "Featured cosmetics brands",
+     "kind": "brands", "value": None, "limit": 12},
+    {"slug": "find-your-perfect-match", "title": "Find Your Perfect Match",
+     "subtitle": "Shade-finder powered by your skin tone",
+     "kind": "shade-finder", "value": None, "limit": 0},
+]
+
 
 
 # Niche detection — used when product name alone is ambiguous
 _COSMETICS_HARD_KW = [
-    "lipstick", "lippy", "lippie", "lip gloss", "lip liner", "lip crayon", "lip tint",
-    "lip stain", "lip plumper", "lip primer", "lip color", "lip colour", "lip bullet",
-    "powder bullet", "powder bullett",
+    "lipstick", "lippy", "lippie", "lip love", "lip gloss", "lip liner",
+    "lip crayon", "lip tint", "lip stain", "lip plumper", "lip primer",
+    "lip color", "lip colour", "lip bullet", "powder bullet", "powder bullett",
     "mascara", "kajal", "kohl", "eyeliner", "eye liner", "eye shadow", "eyeshadow",
     "eye brow", "eyebrow", "brow pencil", "brow gel", "brow powder",
     "false lash", "false eyelash",
     "foundation", "concealer", "compact", "blush", "bronzer", "rouge",
     "highlighter", "highlighting", "contour", "bb cream", "cc cream",
+    " bb ", " cc ", "bb mousse", "cc mousse", "9to5", "9-to-5",
     "setting spray", "fixer spray", "makeup fixer", "primer",
-    "tinted moisturiz", "color corrector", "colour corrector",
-    "loose powder", "setting powder", "face powder", "compact powder",
-    "banana powder", "finishing powder", "translucent powder",
+    "tinted moisturiz", "color corrector", "colour corrector", "corector",
+    "corrector", "loose powder", "setting powder", "face powder",
+    "compact powder", "banana powder", "finishing powder", "translucent powder",
     "nail polish", "nail enamel", "nail lacquer", "nail color", "nail colour",
     "nail art", "nail paint",
     "makeup brush", "beauty sponge", "brush set",
     "eyelash curler", "tweezer", "sharpener",
-    "matte lip", "liquid lip", "lip pencil", "sindoor",
+    "matte lip", "liquid lip", "lip pencil", "sindoor", "palette",
 ]
+
+# Brand-based niche hint — when name starts with these brands, lean cosmetics.
+_COSMETICS_BRANDS = {
+    "lakme", "lk", "l'oreal", "loreal", "maybelline", "ml", "sugar",
+    "faces canada", "faces", "mac", "mars", "miss claire", "huda",
+    "colorbar", "nykaa cosmetics", "elle18", "elle 18", "swiss beauty",
+    "insight", "blue heaven", "kay beauty", "rimmel", "revlon",
+    "chambor", "mamaearth makeup",
+}
 
 _SKINCARE_HARD_KW = [
     "serum", "moisturiz", "moisturis", "sunscreen", "sunblock", "spf", "toner",
@@ -390,6 +484,12 @@ def classify_product(name: str, description: str = "", brand: str = "",
     niche = (current_niche or "").lower() or None
     cosm_hits = sum(1 for k in _COSMETICS_HARD_KW if k in full)
     skin_hits = sum(1 for k in _SKINCARE_HARD_KW if k in full)
+    # Brand hint — first word of name is often the brand (e.g. "Lakme 9to5 ...")
+    first_word = (name or "").strip().split()[:2]
+    brand_hint_text = " ".join(first_word).lower()
+    is_cosm_brand = any(b in brand_hint_text for b in _COSMETICS_BRANDS)
+    if is_cosm_brand and skin_hits == 0:
+        cosm_hits += 2  # boost cosmetics signal when brand says so
     if cosm_hits > skin_hits and cosm_hits > 0:
         niche = "cosmetics"
     elif skin_hits > 0:
@@ -424,13 +524,30 @@ def classify_product(name: str, description: str = "", brand: str = "",
     else:
         unclassified = False
 
-    # 3. Subcategory — pick a sub whose name-words are present in full text
+    # 3. Subcategory — pick a sub whose name-words are present in full text.
+    # Composite names like "BB & CC Cream" are split into individual phrases
+    # ("bb cream", "cc cream") so partial matches still work.
     best_sub_slug = None
     best_sub_score = 0
     for sub_slug, sub_name in best_cat.get("subs", []):
-        # Use slugified words + full sub name as test phrases
         phrases = {sub_name.lower(), sub_slug.replace("-", " ")}
+        # Split on "&" or "/" — try each piece + the suffix word.
+        if "&" in sub_name or "/" in sub_name:
+            parts = re.split(r"\s*[&/]\s*", sub_name)
+            if len(parts) >= 2:
+                suffix = parts[-1].strip().split()[-1].lower()  # last word e.g. "Cream"
+                for p in parts[:-1]:
+                    p_clean = p.strip().lower()
+                    if p_clean:
+                        phrases.add(f"{p_clean} {suffix}")  # "bb cream", "cc cream"
+                        phrases.add(p_clean)  # "bb", "cc"
+        # Also try just-the-noun-form (e.g. "Eye Shadow Palette" -> "eyeshadow")
+        first_word = sub_name.lower().split()[0]
+        phrases.add(first_word)
+
         for phrase in phrases:
+            if len(phrase) < 2:
+                continue
             if phrase in full and len(phrase) > best_sub_score:
                 best_sub_score = len(phrase)
                 best_sub_slug = sub_slug
@@ -507,6 +624,15 @@ async def compute_product_tags(db) -> dict:
         orders = sorted([p.get("total_orders") or 0 for p in products], reverse=True)
         mb_threshold = orders[mb_cutoff_idx - 1] if orders else 0
 
+    # New-launch — top-100 most-recently-created products (caps the flood when
+    # bulk-imports stamp `created_at` to "now"). Combined with badge="new".
+    products_sorted_new = sorted(
+        products,
+        key=lambda p: (p.get("created_at") or ""),
+        reverse=True,
+    )
+    new_launch_slugs = {p["slug"] for p in products_sorted_new[:100]}
+
     updated = 0
     now = _now()
     for p in products:
@@ -536,6 +662,10 @@ async def compute_product_tags(db) -> dict:
             # Fallback: very-high reviews proxy
             if rvw >= mb_threshold and rvw > 0:
                 new_tags.append("most_bought")
+
+        # new_launch — among top-100 newest products OR badge contains "new"
+        if (slug in new_launch_slugs) or "new" in badge:
+            new_tags.append("new_launch")
 
         # Dedupe and merge
         final = list(dict.fromkeys(manual_tags + new_tags))
@@ -612,6 +742,16 @@ async def reset_canonical_taxonomy(db) -> dict:
                 "sort_order": order, "is_active": True,
                 "created_at": now, "updated_at": now,
             })
+            # ALSO insert as a flat category row so the Skincare/Cosmetics hubs
+            # (CosmeticsCategoryHub component) can render them. It reads from
+            # /api/categories and groups by `parent` + `is_parent`.
+            cat_docs.append({
+                "slug": sub_slug, "name": sub_name, "icon": cat["icon"],
+                "niche": "skincare", "group": "skincare", "is_parent": False,
+                "parent": cat["slug"],
+                "sort_order": order, "is_active": True,
+                "created_at": now, "updated_at": now,
+            })
 
     # 6. Seed cosmetics categories + subcategories.
     for cat in COSMETICS_CATEGORIES:
@@ -629,6 +769,14 @@ async def reset_canonical_taxonomy(db) -> dict:
                 "sort_order": order, "is_active": True,
                 "created_at": now, "updated_at": now,
             })
+            # Flat-category row for the Cosmetics hub UI.
+            cat_docs.append({
+                "slug": sub_slug, "name": sub_name, "icon": cat["icon"],
+                "niche": "cosmetics", "group": "cosmetics", "is_parent": False,
+                "parent": cat["slug"],
+                "sort_order": order, "is_active": True,
+                "created_at": now, "updated_at": now,
+            })
 
     if cat_docs:
         await db.categories.insert_many(cat_docs, ordered=False)
@@ -640,7 +788,10 @@ async def reset_canonical_taxonomy(db) -> dict:
         {"_id": "main"},
         {"$set": {
             "taxonomy_canonical_applied": True,
+            "taxonomy_canonical_version": "2026-01-cosmetics-v3",
             "taxonomy_canonical_applied_at": now,
+            "cosmetics_featured_nav": COSMETICS_FEATURED_NAV,
+            "cosmetics_promo_sections": COSMETICS_PROMO_SECTIONS,
             # also flip the v2 flag so old code doesn't re-seed flat concerns
             "taxonomy_v2_applied": True,
         }},
