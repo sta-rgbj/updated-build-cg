@@ -335,9 +335,14 @@ export default function ConcernCategoryPage({ mode = 'concern' }) {
       <div className="max-w-7xl mx-auto px-3 sm:px-6 py-7 sm:py-12">
         <div className="flex items-end justify-between mb-4 sm:mb-5 px-1">
           <h2 className="font-heading text-base sm:text-2xl font-black text-gray-900">
-            {visibleProducts.length} product{visibleProducts.length === 1 ? '' : 's'}
+            {total} product{total === 1 ? '' : 's'}
             {mode === 'concern' ? ' for ' : ' in '}
             <span style={{ color: accentText }}>{head.name}</span>
+            {visibleProducts.length < total && (
+              <span className="ml-2 text-xs font-normal text-stone-500">
+                (showing {visibleProducts.length})
+              </span>
+            )}
           </h2>
           <Link to="/shop" className="text-[11px] sm:text-xs font-bold hover:underline flex items-center gap-1" style={{ color: accentText }}>
             View entire shop <ArrowRight size={12} />

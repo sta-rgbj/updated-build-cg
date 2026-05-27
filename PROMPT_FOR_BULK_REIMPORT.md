@@ -1,226 +1,208 @@
-# Celesta Glow — FINAL Bulk-Import Prompt Template
+# Celesta Glow — FINAL Bulk-Import + Routing Prompt
 
-This is the **exact prompt to paste to E1 after every product upload**. It contains:
-- The complete taxonomy reference (every niche · concern · category · subcategory · tag).
-- The 7-step routing instructions.
-- The deletion / cleanup rules (what gets auto-hidden vs. kept).
-- The dedup rules.
-- What to do with products that don't fit.
+**One prompt to rule them all.** Paste this to E1 after every product upload. It triggers import → classify → tag → cleanup empty subs → brand cleanup → dedupe → admin panel verification → report → screenshots, end-to-end.
 
 ---
 
-## ⚠ Deletion / cleanup rules — READ THIS FIRST
+## 🚨 RULES E1 must follow
 
-Nothing in the taxonomy is ever **deleted from the database**. Instead, we use `is_active=true/false`:
-
-- After every classify run, `cleanup_empty_taxonomy` walks every (sub)category and:
-  - **Sets `is_active=false`** on any (sub)category with **0 products** → it disappears from the cosmetics/skincare hub UI and shop nav.
-  - **Sets `is_active=true`** on any (sub)category that previously had 0 and now has ≥1 product → it reappears automatically.
-- **Parent categories** stay active if EITHER the parent itself OR any of its children has products.
-- **Products are never deleted** by the cleanup. Dedup deactivates exact-name duplicates (keeps the row with most reviews+rating) — losers get `dedup_merged_into=<keeper_slug>`.
-- The category page also auto-shows "No products yet" instead of returning 404 if a product manually pins to a deactivated subcategory.
+1. **Never delete** a taxonomy row or a product. Use `is_active=true/false` only.
+2. **Auto-hide zero-product subcategories** from BOTH cosmetics AND skincare. A subcategory with 0 products → `is_active=false` → hidden from hub UI, category page, nav menu. Auto-reactivates when products are added.
+3. **Brand sanity** — sheet names (`Sheet27`, `Sheet 2`, `Tab1`, `Page3`), numeric strings, `nan` / `null` / `unknown` / `n/a` / `-` / `tbd` must NEVER appear as a product brand. Replace via the known-brand prefix list extracted from the product name, else set brand to `null`.
+4. **Total count display** — category & concern pages must show the **true DB total** (not the count of products currently loaded). Already fixed in `ConcernCategoryPage.js`.
+5. **Dedupe** keeps the best row by reviews + rating, deactivates the rest.
 
 ---
 
 ## 📚 Complete taxonomy reference
 
 ### Niches (4)
-| Slug | Description |
-|------|-------------|
-| `skincare` | Cleansers, serums, moisturizers, sunscreens, masks, body skincare |
-| `cosmetics` | Makeup (face / lips / eyes / nails / tools / palettes / kits) |
-| `haircare` | Auto-detected (shampoo / conditioner / hair oil / serum / spray / mask / gel / color / pack / scalp) — excluded from the skincare/cosmetics pages |
-| `anti-aging` | Celesta Glow flagship line — preserved only for Celesta-Glow-branded anti-aging products |
+`skincare` · `cosmetics` · `haircare` (auto-detected) · `anti-aging` (Celesta-Glow flagship only).
 
-### Skincare Concerns (13 main, each with sub-concerns nested as `subs` array)
+### Skincare — 13 Concerns × sub-concerns (nested `subs` array)
 
-| # | Main concern (slug) | Sub-concerns |
-|---|---------------------|--------------|
+| # | Concern (slug) | Sub-concerns |
+|---|----------------|--------------|
 | 1 | `acne-breakouts` | Pimples · Cystic Acne · Whiteheads · Blackheads · Hormonal Acne · Acne Scars · Bacne |
 | 2 | `pigmentation` | Dark Spots · Hyperpigmentation · Melasma · Post-Acne Marks · Uneven Tone · Tanning · Sun Damage |
-| 3 | `dryness` | Dry Skin · Flaky Skin · Dehydrated Skin · Rough Texture · Tight Skin Barrier |
-| 4 | `oil-sebum` | Oily Skin · Excess Sebum · Greasy T-zone · Enlarged Pores |
-| 5 | `aging` | Fine Lines · Wrinkles · Sagging Skin · Loss of Elasticity · Crow's Feet · Neck Aging |
-| 6 | `sensitivity` | Sensitive Skin · Redness · Irritation · Burning · Damaged Barrier · Allergic Reactions |
-| 7 | `texture-pores` | Open Pores · Bumpy Skin · Uneven Texture · Congested Skin |
-| 8 | `brightening-glow` | Dull Skin · Lack of Glow · Tired-Looking Skin |
-| 9 | `under-eye` | Dark Circles · Puffy Eyes · Eye Bags · Fine Lines Under Eyes |
+| 3 | `dryness` | Dry · Flaky · Dehydrated · Rough Texture · Tight Barrier |
+| 4 | `oil-sebum` | Oily · Excess Sebum · Greasy T-zone · Enlarged Pores |
+| 5 | `aging` | Fine Lines · Wrinkles · Sagging · Loss of Elasticity · Crow's Feet · Neck Aging |
+| 6 | `sensitivity` | Sensitive · Redness · Irritation · Burning · Damaged Barrier · Allergic Reactions |
+| 7 | `texture-pores` | Open Pores · Bumpy · Uneven Texture · Congested |
+| 8 | `brightening-glow` | Dull · Lack of Glow · Tired-Looking |
+| 9 | `under-eye` | Dark Circles · Puffy · Eye Bags · Fine Lines Under Eyes |
 | 10 | `barrier-support` | Weak Barrier · Moisture Loss · Skin Repair |
 | 11 | `skin-conditions` | Eczema · Psoriasis · Rosacea · Fungal Acne · Dermatitis |
 | 12 | `sun-protection` | UV Damage · Photoaging · Sunburn · Tanning Prevention |
-| 13 | `mens-skincare` | Razor Bumps · Ingrown Hair · Post-Shave Irritation |
+| 13 | `mens-skincare` | Razor Bumps · Ingrown · Post-Shave Irritation |
 
-Plus alias `anti-aging` (flagship Celesta Glow line).
+### Skincare — 16 Categories × 75 Subcategories
 
-### Skincare Categories (16 main, 75 sub-categories total)
+`cleansers` (face-wash · gel-cleanser · foam-cleanser · cream-cleanser · oil-cleanser · micellar-water · cleansing-balm) · `exfoliators` (face-scrub · chemical-exfoliant · aha-exfoliant · bha-exfoliant · peeling-solution · enzyme-peel) · `toners-mists` · `serums-treatments` (vitamin-c · hyaluronic · niacinamide · retinol · salicylic · peptide · brightening · anti-acne) · `moisturizers` (gel · cream · lotion · night · barrier-repair) · `sunscreens` (gel · cream · mineral · tinted · spray · stick) · `masks-packs` (clay · sheet · sleeping · peel-off · mud · hydrating) · `spot-treatments` (acne-patch · spot-corrector · pimple-gel · scar) · `eye-care` (eye-cream · eye-gel · under-eye-patch) · `lip-care` (lip-balm · lip-mask · lip-scrub · lip-oil) · `face-oils` · `essences-ampoules` · `barrier-care` (cica · ceramide · recovery-balm) · `brightening-products` · `anti-aging-products` · `body-skincare` (lotion · butter · wash · scrub · oil · hand · foot)
 
-| Category (slug) | Sub-categories |
-|-----------------|----------------|
-| `cleansers` | face-wash · gel-cleanser · foam-cleanser · cream-cleanser · oil-cleanser · micellar-water · cleansing-balm |
-| `exfoliators` | face-scrub · chemical-exfoliant · aha-exfoliant · bha-exfoliant · peeling-solution · enzyme-peel |
-| `toners-mists` | toner · face-mist · hydrating-mist · exfoliating-toner |
-| `serums-treatments` | vitamin-c-serum · hyaluronic-acid-serum · niacinamide-serum · retinol-serum · salicylic-acid-serum · peptide-serum · brightening-serum · anti-acne-serum |
-| `moisturizers` | gel-moisturizer · cream-moisturizer · lotion · night-cream · barrier-repair-cream |
-| `sunscreens` | gel-sunscreen · cream-sunscreen · mineral-sunscreen · tinted-sunscreen · spray-sunscreen · stick-sunscreen |
-| `masks-packs` | clay-mask · sheet-mask · sleeping-mask · peel-off-mask · mud-mask · hydrating-mask |
-| `spot-treatments` | acne-patch · spot-corrector · pimple-gel · scar-treatment |
-| `eye-care` | eye-cream · eye-gel · under-eye-patch |
-| `lip-care` | lip-balm · lip-mask · lip-scrub · lip-oil |
-| `face-oils` | facial-oil · overnight-oil · glow-oil |
-| `essences-ampoules` | essence · ampoule · booster |
-| `barrier-care` | cica-cream · ceramide-cream · recovery-balm |
-| `brightening-products` | pigmentation-cream · dark-spot-corrector · glow-cream |
-| `anti-aging-products` | retinol-cream · firming-cream · wrinkle-treatment |
-| `body-skincare` | body-lotion · body-butter · body-wash · body-scrub · body-oil · hand-cream · foot-cream |
+### Cosmetics — 7 Categories × 60 Subcategories
 
-### Cosmetics Categories (7 main, 60 sub-categories total) — final user spec
+| Category | Subcategories |
+|----------|---------------|
+| `face-makeup` (Face, 14) | face-primer · concealer · foundation · compact · contour · loose-powder · blush · bb-cc-cream · highlighters · setting-spray · makeup-remover · sindoor · tinted-moisturizer · bronzer |
+| `lips` (8) | lipstick · liquid-lipstick · lip-crayon · lip-gloss · lip-liner · lip-primer · lip-plumper · lip-tint |
+| `eyes` (10) | kajal · eyeliner · mascara · eye-shadow · eyebrow-enhancers · eye-primer · false-eyelashes · eye-makeup-remover · under-eye-concealer · contact-lenses |
+| `nails` (7) | nail-polish · nail-enamel · nail-art · nail-care · nail-strengthener · cuticle-oil · nail-remover |
+| `tools-brushes` (11) | face-brush · eye-brush · lip-brush · brush-sets · brush-cleaners · sponges-applicators · eyelash-curlers · tweezers · sharpeners · mirrors · makeup-pouches |
+| `multi-palettes` (5) | eye-shadow-palette · face-palette · lip-palette · cheek-palette · all-in-one-palette |
+| `makeup-kits` (5) | starter-kit · travel-kit · bridal-kit · gift-set · combo-set |
 
-| Category (slug) | Sub-categories |
-|-----------------|----------------|
-| `face-makeup` (Face — 14) | face-primer · concealer · foundation · compact · contour · loose-powder · blush · bb-cc-cream · highlighters · setting-spray · makeup-remover · sindoor · tinted-moisturizer · bronzer |
-| `lips` (Lips — 8) | lipstick · liquid-lipstick · lip-crayon · lip-gloss · lip-liner · lip-primer · lip-plumper · lip-tint |
-| `eyes` (Eyes — 10) | kajal · eyeliner · mascara · eye-shadow · eyebrow-enhancers · eye-primer · false-eyelashes · eye-makeup-remover · under-eye-concealer · contact-lenses |
-| `nails` (Nails — 7) | nail-polish · nail-enamel · nail-art · nail-care · nail-strengthener · cuticle-oil · nail-remover |
-| `tools-brushes` (Tools & Brushes — 11) | face-brush · eye-brush · lip-brush · brush-sets · brush-cleaners · sponges-applicators · eyelash-curlers · tweezers · sharpeners · mirrors · makeup-pouches |
-| `multi-palettes` (Multi-Functional Makeup Palettes — 5) | eye-shadow-palette · face-palette · lip-palette · cheek-palette · all-in-one-palette |
-| `makeup-kits` (Makeup Kits & Combos — 5) | starter-kit · travel-kit · bridal-kit · gift-set · combo-set |
+### Tags (auto-applied)
+`bestseller` (top 15% reviews) · `luxury` (MRP ≥ ₹1500) · `trending` (4.5★ + 200 reviews) · `most_bought` (top 5% orders) · `new_launch` (top-100 newest or badge="new") · `manual:*` (admin-pinned, survives reclassify)
 
-### Filter Tags (auto-applied)
+### Cosmetics homepage chips (12)
+Bestseller · New Launch · Bridal Store · Base Makeup Routine · Foundation · Concealer · Eye Shadow · Eyeliner & Kajals · Mascara · Lipstick · Nail Polish · Tools & Brushes
 
-| Tag | Rule |
-|-----|------|
-| `bestseller` | Top 15% by reviews_count OR badge="Bestseller" |
-| `luxury` | MRP ≥ ₹1,500 |
-| `trending` | rating ≥ 4.5★ AND reviews_count ≥ 200 AND not bestseller |
-| `most_bought` | Top 5% by orders_count (or reviews if no orders) |
-| `new_launch` | Top-100 newest by created_at OR badge contains "new" |
-| `manual:*` | Admin-pinned, survives every reclassify |
+### Promo sections (3)
+Best Of Makeup · Brands You Will Love · Find Your Perfect Match
 
-### Cosmetics Homepage Featured Nav (12 chips)
-`Bestseller` · `New Launch` · `Bridal Store` · `Base Makeup Routine` · `Foundation` · `Concealer` · `Eye Shadow` · `Eyeliner & Kajals` · `Mascara` · `Lipstick` · `Nail Polish` · `Tools & Brushes`
-
-### Cosmetics Promo Sections (3)
-`Best Of Makeup` · `Brands You Will Love` · `Find Your Perfect Match`
-
-### Brands that auto-lean cosmetics
-Lakme · LK · L'Oreal / Loreal · Maybelline · ML · Sugar · Faces Canada / Faces · MAC · Mars · Miss Claire · Huda · ColorBar · Nykaa Cosmetics · Elle 18 / Elle18 · Swiss Beauty · Insight · Blue Heaven · Kay Beauty · Rimmel · Revlon · Chambor · Mamaearth Makeup
+### Cosmetics-leaning brands (auto)
+Lakme · LK · L'Oreal / Loreal · Maybelline · ML · Sugar · Faces Canada · MAC · Mars · Miss Claire · Huda · ColorBar · Nykaa Cosmetics · Elle 18 · Swiss Beauty · Insight · Blue Heaven · Kay Beauty · Rimmel · Revlon · Chambor · Mamaearth Makeup · Too Faced · Fenty Beauty · Charlotte Tilbury · Tarte · Urban Decay · Benefit · NARS · Bobbi Brown · Clinique · Smashbox · Stila · Hourglass · Pat McGrath · Pixi · Milani · Wet n Wild · e.l.f. · Anastasia · Becca · Tower 28 · Rare Beauty · Patrick Ta · Forever 52 · Renee · Pac · Mirabella · Krylon · Revolution
 
 ---
 
-## 🎯 FINAL PROMPT — copy-paste this after every bulk upload
+## 🛠 Admin panel — already wired (no new build needed)
+
+The admin panel at `/admin` already supports everything for ongoing curation:
+
+| Section | What it does |
+|---------|--------------|
+| **Admin → Products** | Add/edit any product with **niche → category → subcategory → concerns** dropdowns. Subcategory list auto-filters by selected category and excludes deactivated ones. Concerns multi-select for skincare. Image upload built-in. "AI Analyze" button per product auto-classifies + auto-creates missing taxonomy. |
+| **Admin → Concerns & Categories** | Four tabs: **Skincare Concerns** · **Cosmetic Concerns** · **Categories** (per niche, with editable title, icon, image, tagline) · **Subcategories** (with parent picker). Each row has Edit + Delete (deactivates). |
+| **Admin → Bulk Import (Excel)** | Upload CSV / XLSX. Maps columns. Triggers classify + tag + cleanup at the end. |
+| **Admin → AI Studio** | One-click AI audit over the whole catalog: re-routes every product, creates missing taxonomy rows, prints summary. |
+| **Admin → Shop by Category Hub** | Visual editor for the cosmetics homepage Featured Nav (12 chips) + Promo Sections (3). |
+
+For every category/subcategory row: **title text + icon + image are all editable in-place** from the Concerns & Categories page.
+
+---
+
+## 🎯 THE FINAL PROMPT — copy-paste this after every bulk upload
 
 ```
 I uploaded a new product file at <path-or-attachment> (sheet: <sheet-name-or-blank>).
-Run the FULL Celesta Glow taxonomy routing end-to-end:
+Run the FULL Celesta Glow taxonomy routing end-to-end.
 
-1) IMPORT — Read the file, map columns to product fields
-   (name, description, brand, mrp, prepaid_price, image_url, sku, stock_qty,
-   rating, reviews_count, badge, optional niche/category/subcategory/concerns/tags).
-   Confirm only if a required column is ambiguous. Insert via the existing
-   bulk-import route. Do not import obvious duplicates by name.
+=== HARD RULES ===
+- Never delete a row or a product. Use is_active=true/false only.
+- Auto-hide every subcategory (skincare AND cosmetics) that ends up with 0 products. Auto-reactivate when they get products.
+- Brand field must NEVER show "Sheet27" / "Sheet 2" / "Tab1" / numeric / "nan" / "null" / blank. Repair via known-brand prefix list extracted from product name; else set brand=null.
+- Category and concern pages must show the TRUE DB total in the heading (not the loaded count).
+- Dedupe keeps the row with most reviews + highest rating; losers get is_active=false + dedup_merged_into=<keeper_slug>.
 
-2) CLASSIFY — Run POST /api/admin/taxonomy/reclassify-products on the entire
-   catalog (existing + newly imported). The classifier:
-   - Detects niche: skincare / cosmetics / haircare / anti-aging (flagship only).
-     Definitive cosmetics keywords (concealer/foundation/lipstick/mascara/kajal/
-     blush/bronzer/highlighter/contour/nail polish/sindoor/BB-CC/9to5/setting-
-     spray/eye-shadow/etc.) ALWAYS beat soft skincare ingredient words (Vit C /
-     Niacinamide / Hyaluronic). Hair products go to niche=haircare.
-   - Routes to one of the 16 skincare or 7 cosmetics categories (full list above).
-   - Picks a subcategory wherever a keyword matches; leaves null + sets
-     needs_review=true if nothing matches.
-   - Tags skincare products with up to 3 concerns from the 13 main concerns.
-   - Brand-aware niche hint (Lakme/Maybelline/Sugar/Elle18/Faces/MAC/Swiss
-     Beauty/etc. lean cosmetics).
+=== TAXONOMY (do not invent slugs, use these exact ones) ===
+NICHES: skincare · cosmetics · haircare · anti-aging.
 
-3) RECOMPUTE TAGS — Run POST /api/admin/taxonomy/recompute-tags.
-   Keeps manual: overrides. Sets bestseller / luxury / trending /
-   most_bought / new_launch per the heuristics above.
+SKINCARE 13 CONCERNS (with subs):
+acne-breakouts (Pimples · Cystic Acne · Whiteheads · Blackheads · Hormonal Acne · Acne Scars · Bacne)
+pigmentation (Dark Spots · Hyperpigmentation · Melasma · Post-Acne Marks · Uneven Tone · Tanning · Sun Damage)
+dryness (Dry · Flaky · Dehydrated · Rough Texture · Tight Barrier)
+oil-sebum (Oily · Excess Sebum · Greasy T-zone · Enlarged Pores)
+aging (Fine Lines · Wrinkles · Sagging · Loss of Elasticity · Crow's Feet · Neck Aging)
+sensitivity (Sensitive · Redness · Irritation · Burning · Damaged Barrier · Allergic Reactions)
+texture-pores (Open Pores · Bumpy · Uneven Texture · Congested)
+brightening-glow (Dull · Lack of Glow · Tired-Looking)
+under-eye (Dark Circles · Puffy · Eye Bags · Fine Lines Under Eyes)
+barrier-support (Weak Barrier · Moisture Loss · Skin Repair)
+skin-conditions (Eczema · Psoriasis · Rosacea · Fungal Acne · Dermatitis)
+sun-protection (UV Damage · Photoaging · Sunburn · Tanning Prevention)
+mens-skincare (Razor Bumps · Ingrown · Post-Shave Irritation)
 
-4) CLEANUP — Run POST /api/admin/taxonomy/cleanup-empty.
-   - Sets is_active=false on every subcategory with 0 products → hidden from
-     /cosmetics, /skincare, the hub UI, and category nav menus.
-   - Sets is_active=true on subs that now have ≥1 product → re-shown.
-   - Parents stay active if at least one child OR the parent itself has products.
-   - NEVER deletes rows. Only toggles is_active. Idempotent.
+SKINCARE 16 CATEGORIES × 75 SUBCATEGORIES:
+cleansers           → face-wash · gel-cleanser · foam-cleanser · cream-cleanser · oil-cleanser · micellar-water · cleansing-balm
+exfoliators         → face-scrub · chemical-exfoliant · aha-exfoliant · bha-exfoliant · peeling-solution · enzyme-peel
+toners-mists        → toner · face-mist · hydrating-mist · exfoliating-toner
+serums-treatments   → vitamin-c-serum · hyaluronic-acid-serum · niacinamide-serum · retinol-serum · salicylic-acid-serum · peptide-serum · brightening-serum · anti-acne-serum
+moisturizers        → gel-moisturizer · cream-moisturizer · lotion · night-cream · barrier-repair-cream
+sunscreens          → gel-sunscreen · cream-sunscreen · mineral-sunscreen · tinted-sunscreen · spray-sunscreen · stick-sunscreen
+masks-packs         → clay-mask · sheet-mask · sleeping-mask · peel-off-mask · mud-mask · hydrating-mask
+spot-treatments     → acne-patch · spot-corrector · pimple-gel · scar-treatment
+eye-care            → eye-cream · eye-gel · under-eye-patch
+lip-care            → lip-balm · lip-mask · lip-scrub · lip-oil
+face-oils           → facial-oil · overnight-oil · glow-oil
+essences-ampoules   → essence · ampoule · booster
+barrier-care        → cica-cream · ceramide-cream · recovery-balm
+brightening-products→ pigmentation-cream · dark-spot-corrector · glow-cream
+anti-aging-products → retinol-cream · firming-cream · wrinkle-treatment
+body-skincare       → body-lotion · body-butter · body-wash · body-scrub · body-oil · hand-cream · foot-cream
 
-5) DEDUPE — Run POST /api/admin/products/dedupe?dry_run=false.
-   - Collapses products with identical normalized names.
-   - Keeps the row with most reviews + highest rating.
-   - Sets is_active=false on losers and stamps dedup_merged_into=<keeper_slug>.
-   - NEVER deletes rows.
+COSMETICS 7 CATEGORIES × 60 SUBCATEGORIES:
+face-makeup (14)    → face-primer · concealer · foundation · compact · contour · loose-powder · blush · bb-cc-cream · highlighters · setting-spray · makeup-remover · sindoor · tinted-moisturizer · bronzer
+lips (8)            → lipstick · liquid-lipstick · lip-crayon · lip-gloss · lip-liner · lip-primer · lip-plumper · lip-tint
+eyes (10)           → kajal · eyeliner · mascara · eye-shadow · eyebrow-enhancers · eye-primer · false-eyelashes · eye-makeup-remover · under-eye-concealer · contact-lenses
+nails (7)           → nail-polish · nail-enamel · nail-art · nail-care · nail-strengthener · cuticle-oil · nail-remover
+tools-brushes (11)  → face-brush · eye-brush · lip-brush · brush-sets · brush-cleaners · sponges-applicators · eyelash-curlers · tweezers · sharpeners · mirrors · makeup-pouches
+multi-palettes (5)  → eye-shadow-palette · face-palette · lip-palette · cheek-palette · all-in-one-palette
+makeup-kits (5)     → starter-kit · travel-kit · bridal-kit · gift-set · combo-set
 
-6) REPORT — Print:
-   - Imported count, total products now, niche breakdown.
-   - Top 20 categories with product counts.
-   - Newly-activated subcategories (with counts) and newly-deactivated subs.
-   - Top 30 products with needs_review=true so I can spot keyword gaps.
+TAGS: bestseller (top 15% reviews) · luxury (MRP ≥ ₹1500) · trending (4.5★ + 200 reviews) · most_bought (top 5% orders) · new_launch (top-100 newest or badge="new") · manual:* (admin-pinned, never overwritten)
+
+COSMETICS FEATURED NAV (12 chips): Bestseller · New Launch · Bridal Store · Base Makeup Routine · Foundation · Concealer · Eye Shadow · Eyeliner & Kajals · Mascara · Lipstick · Nail Polish · Tools & Brushes
+COSMETICS PROMO SECTIONS (3): Best Of Makeup · Brands You Will Love · Find Your Perfect Match
+
+COSMETICS-LEANING BRANDS (auto-hint): Lakme · LK · L'Oreal · Maybelline · ML · Sugar · Faces Canada · MAC · Mars · Miss Claire · Huda · ColorBar · Nykaa Cosmetics · Elle 18 · Swiss Beauty · Insight · Blue Heaven · Kay Beauty · Rimmel · Revlon · Chambor · Mamaearth Makeup · Too Faced · Fenty · Charlotte Tilbury · Tarte · Urban Decay · Benefit · NARS · Bobbi Brown · Clinique · Smashbox · Stila · Hourglass · Pat McGrath · Pixi · Milani · Wet n Wild · e.l.f. · Anastasia · Becca · Tower 28 · Rare Beauty · Patrick Ta · Forever 52 · Renee · Pac · Mirabella · Krylon · Revolution
+
+=== STEPS ===
+
+1) IMPORT — Read the file, map columns (name, description, brand, mrp, prepaid_price, image_url, sku, stock_qty, rating, reviews_count, badge, optional niche/category/subcategory/concerns/tags). Confirm only if a required column is ambiguous. If Excel has multiple sheets, DO NOT carry sheet name into brand. Skip exact-name duplicates already in DB.
+
+2) CLASSIFY — POST /api/admin/taxonomy/reclassify-products
+   This single call also auto-runs cleanup_empty_taxonomy AND cleanup_bad_brands at the end. Definitive cosmetics keywords (concealer/foundation/lipstick/mascara/kajal/blush/bronzer/highlighter/contour/nail-polish/sindoor/BB-CC/9to5/setting-spray/eye-shadow/palette/etc.) ALWAYS beat soft skincare ingredient words (Vit C / Niacinamide / Hyaluronic). Hair products → niche=haircare. Skincare gets up to 3 concerns. Subcategory matcher handles plurals (Highlighter↔Highlighters) and composite names (BB & CC Cream).
+
+3) TAGS — POST /api/admin/taxonomy/recompute-tags
+   Preserves manual: overrides. Sets bestseller / luxury / trending / most_bought / new_launch.
+
+4) CLEANUP EMPTY SUBS — POST /api/admin/taxonomy/cleanup-empty
+   (Already runs inside step 2; call again explicitly to print the report.) For BOTH cosmetics AND skincare: deactivates every subcategory with 0 products → hidden everywhere. Reactivates when products are added. Parents stay active if parent or any child has products.
+
+5) BRAND CHECK — POST /api/admin/products/cleanup-bad-brands
+   (Already runs inside step 2.) Repairs sheet names, numeric, blank, "nan", "null", short codes. Extracts from product name via known-brand list, else sets brand=null.
+
+6) DEDUPE — POST /api/admin/products/dedupe?dry_run=false
+   Deactivates exact-name duplicates; keeps the row with most reviews + highest rating.
+
+7) ADMIN PANEL VERIFY — Confirm the admin panel can:
+   - Add a new product with niche → category → subcategory → concerns (skincare) dropdowns wired live (Admin → Products → New Product).
+   - Edit any (sub)category's title, icon, image, tagline (Admin → Concerns & Categories → Categories tab).
+   - Create a new parent category with title and add subcategories under it (Admin → Concerns & Categories → Categories tab → Add, then Subcategories tab → Add with parent picker).
+   - Upload / change images on every concern + category + subcategory.
+
+8) REPORT — print:
+   - Imported count, total products, niche breakdown.
+   - Top 20 categories with counts.
+   - Newly-activated and newly-deactivated subcategories (per niche).
+   - Top 30 products with needs_review=true (so I can spot keyword gaps).
    - Counts per filter tag.
-   - Dedupe summary: groups found, products deactivated.
+   - Brand-fix summary (how many fixed, breakdown by extracted brand, how many set to null).
+   - Dedupe summary.
 
-7) SCREENSHOTS — Take a screenshot of /cosmetics, /skincare, and a couple of
-   category pages (/category/foundation, /category/lipstick) so I can visually
-   confirm tile counts updated and empty tiles are hidden.
+9) SCREENSHOTS — /cosmetics, /skincare, /category/foundation, /category/lipstick, /category/concealer, /admin/concerns, /admin/products (New Product modal). I need to see:
+   - Tile counts updated, no empty tiles.
+   - Category heading shows TRUE TOTAL (not the loaded subset).
+   - Product cards never show "Sheet27" or any sheet name as the brand.
+   - Admin product editor has working niche → category → subcategory → concerns chain.
 
-If a subcategory I expect to be populated is still at 0 products, suggest the
-exact keyword phrases I should add to services/taxonomy_canonical.py so the
-next reclassify catches those products.
+If a subcategory I expect to be populated is still at 0, OR a brand still shows as "Sheet…" / numeric / blank, OR the heading on a category page shows the loaded count instead of the total, suggest the exact code/keyword changes and re-run the affected step.
 ```
 
 ---
 
-## 🛠 If you want a quick variant
-
-For just **re-routing existing products** (no new file):
-
-```
-Re-route my entire catalog: reclassify-products → recompute-tags → cleanup-empty → dedupe (live).
-Then print the report and screenshot /cosmetics and /skincare.
-```
-
-For just **fixing a specific subcategory** that's still empty:
-
-```
-Subcategory "<slug>" is still at 0 products but I expect ~X products to be there.
-Show me the top 30 products with needs_review=true whose names look like they
-should fit there, suggest keyword phrases to add to taxonomy_canonical.py,
-add them, and re-run reclassify-products + cleanup-empty.
-```
-
-For **manual pinning of a single product**:
-
-```
-PUT /api/admin/products/<slug> with {"niche":"cosmetics","category":"lips","subcategory":"lipstick","tags":["manual:bestseller","manual:bridal-pick"]}
-```
-
----
-
-## 📂 File-format recommendations
+## 📂 CSV/Excel column reference
 
 | Required | Recommended |
 |----------|-------------|
 | `name` | `description`, `brand` (drives classifier accuracy) |
 | `mrp` | `prepaid_price`, `cod_price`, `discount_percent` |
 | | `image_url`, `image_url_2`, `image_url_3` |
-| | `niche`, `category`, `subcategory` (force override if you want) |
-| | `concerns` (comma-separated), `tags` (comma-separated; `manual:` prefix to lock) |
+| | `niche` (force override), `category`, `subcategory` |
+| | `concerns` (comma-separated), `tags` (comma-separated, `manual:` prefix to lock) |
 | | `sku`, `stock_qty`, `weight_grams`, `country_of_origin`, `ingredients` |
 | | `rating`, `reviews_count`, `badge` |
 
-Column names are case-insensitive. The classifier reads `name` + `description` + `brand` so accurate product-type words in the name = best routing.
-
----
-
-## 🔧 Brand-cleanup endpoint (extra)
-
-`POST /api/admin/products/cleanup-bad-brands?dry_run=true|false`
-
-Repairs any brand value that's:
-- A sheet/tab/page/column/row name (e.g. `Sheet27`, `Sheet 2`, `Tab1`, `Page3`)
-- An empty / "nan" / "null" / "unknown" / "n/a" / "-" / "tbd" string
-- A purely numeric string (`123`)
-- A short letter+number code (`a1`, `b2`)
-
-For each match it tries to extract the real brand from the product name's first word(s) using the known-brand list (Too Faced, Fenty Beauty, Charlotte Tilbury, Huda Beauty, Lakme, Maybelline, Sugar, Colorbar, Nykaa, Swiss Beauty, MAC, Mars, etc.). If no known brand matches the prefix → sets brand=None so the product card hides the brand row cleanly instead of showing garbage.
-
-Already runs automatically at the end of every `POST /api/admin/taxonomy/reclassify-products`. You only need to call it directly if you want to inspect what would change (`dry_run=true`) or re-run after adding a new brand name to `_KNOWN_BRAND_PREFIXES`.
+Column names case-insensitive. Classifier reads `name` + `description` + `brand`.
