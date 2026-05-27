@@ -3321,15 +3321,30 @@ async def startup_seed():
         await run_concerns_seed(db)
     except Exception as e:
         logging.error(f"Failed to seed concerns: {e}", exc_info=True)
-    # Seed the comprehensive canonical taxonomy (skincare concerns/categories/subs
-    # + cosmetics categories/subs) so the AI audit has a rich list to route into.
+    # Apply the CANONICAL taxonomy (Jan 2026 user spec): 13 skincare concerns
+    # (each with `subs` array), 16 skincare categories, 6 cosmetics categories.
+    # Runs ONCE on startup (sentinel: site_settings.taxonomy_canonical_applied).
+    # Also re-classifies every product and computes filter tags.
     try:
-        from services.taxonomy_seed_v2 import seed_comprehensive_taxonomy
-        seeded_v2 = await seed_comprehensive_taxonomy(db)
-        if any(seeded_v2.values()):
-            logging.info(f"[taxonomy_seed_v2] startup inserted {seeded_v2}")
+        settings = await db.site_settings.find_one(
+            {"_id": "main"},
+            {"_id": 0, "taxonomy_canonical_applied": 1}
+        )
+        if not (settings and settings.get("taxonomy_canonical_applied")):
+            from services.taxonomy_canonical import (
+                reset_canonical_taxonomy, reclassify_all_products, compute_product_tags
+            )
+            seeded = await reset_canonical_taxonomy(db)
+            logging.info(f"[taxonomy_canonical] reset inserted {seeded}")
+            classified = await reclassify_all_products(db)
+            logging.info(f"[taxonomy_canonical] classified {classified.get('updated')} products")
+            tagged = await compute_product_tags(db)
+            logging.info(f"[taxonomy_canonical] tagged {tagged.get('updated')} products")
+        else:
+            # Legacy seeders are short-circuited by their own `taxonomy_v2_applied` flag.
+            logging.info("[taxonomy_canonical] already applied — skipping reset")
     except Exception as e:
-        logging.error(f"Failed to seed comprehensive taxonomy: {e}", exc_info=True)
+        logging.error(f"Failed to apply canonical taxonomy: {e}", exc_info=True)
     # Live visitor tracking TTL index (5-min auto-expiry on `last_seen`)
     try:
         await _visitor_tracking.ensure_indexes()

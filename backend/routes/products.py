@@ -180,6 +180,8 @@ async def get_all_products(
     niche: Optional[str] = Query(None),
     category: Optional[str] = Query(None),
     concern: Optional[str] = Query(None),
+    subcategory: Optional[str] = Query(None),
+    tag: Optional[str] = Query(None, description="Filter by tag: bestseller | luxury | trending | most_bought"),
     # --- NEW: pagination + server-side search ---
     # `page` is 1-indexed. `limit` is the page size.
     # When neither param is passed, the endpoint stays backward-compatible and
@@ -230,6 +232,10 @@ async def get_all_products(
         query["category"] = category
     if concern:
         query["concerns"] = concern
+    if subcategory:
+        query["subcategory"] = subcategory
+    if tag:
+        query["tags"] = tag
     if search and search.strip():
         # Case-insensitive partial match across the four most useful fields.
         s = search.strip()

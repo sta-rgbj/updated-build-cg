@@ -1,0 +1,760 @@
+"""Canonical Celesta Glow taxonomy (Jan 2026 user spec).
+
+Owns:
+  • 13 main Skincare CONCERNS (each with `subs` array of sub-concerns)
+  • 16 Skincare CATEGORIES (each with `subs` array of sub-categories)
+  • Cosmetics CATEGORIES (6 mains: Face / Lips / Eyes / Nails / Tools & Brushes /
+    Makeup Kits & Combos — each with their subs)
+  • Keyword-based product classifier (niche / category / subcategory / concerns)
+    that reads BOTH product name and description for accuracy.
+  • Filter-tag heuristics (bestseller / luxury / trending / most_bought).
+  • Product deduplication by normalized name.
+
+This module is the single source of truth. The legacy seed (taxonomy_seed_v2.py)
+created a flat list of 70+ concerns — once `taxonomy_canonical_applied=true` is
+set on `site_settings`, the legacy seeders short-circuit.
+"""
+from __future__ import annotations
+import logging
+import re
+from datetime import datetime, timezone
+from typing import Optional
+
+logger = logging.getLogger(__name__)
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+# ============================================================
+# SKINCARE — 13 main concerns (user's Jan 2026 spec, verbatim)
+# Each main is a top-level `concerns` document with sub-concerns
+# stored in the `subs` array (NOT as separate documents).
+# ============================================================
+SKINCARE_CONCERNS = [
+    {
+        "slug": "acne-breakouts", "name": "Acne & Breakouts", "icon": "🎯",
+        "tagline": "Pimples · Cystic · Blackheads · Scars",
+        "subs": ["Pimples", "Cystic Acne", "Whiteheads", "Blackheads", "Hormonal Acne", "Acne Scars", "Bacne"],
+        "accent_from": "#ffe4e6", "accent_to": "#fecdd3", "accent_text": "#9f1239",
+        "keywords": ["acne", "pimple", "salicylic", "blemish", "spot treat", "whitehead", "blackhead",
+                     "anti-acne", "anti acne", "breakout", "comedone", "bha", "tea tree", "benzoyl", "azelaic"],
+        "sort_order": 1, "is_active": True,
+    },
+    {
+        "slug": "pigmentation", "name": "Pigmentation & Uneven Tone", "icon": "🌗",
+        "tagline": "Dark spots · Melasma · Sun damage",
+        "subs": ["Dark Spots", "Hyperpigmentation", "Melasma", "Post-Acne Marks", "Uneven Tone", "Tanning", "Sun Damage"],
+        "accent_from": "#ede9fe", "accent_to": "#ddd6fe", "accent_text": "#5b21b6",
+        "keywords": ["pigmentation", "dark spot", "melasma", "tan removal", "de-tan", "detan",
+                     "kojic", "alpha arbutin", "tranexamic", "uneven tone", "hyperpigmentation",
+                     "brightening", "fade", "spot corrector"],
+        "sort_order": 2, "is_active": True,
+    },
+    {
+        "slug": "dryness", "name": "Dryness & Dehydration", "icon": "💧",
+        "tagline": "Dry · Flaky · Dehydrated · Rough",
+        "subs": ["Dry Skin", "Flaky Skin", "Dehydrated Skin", "Rough Texture", "Tight Skin Barrier"],
+        "accent_from": "#dbeafe", "accent_to": "#bfdbfe", "accent_text": "#1e3a8a",
+        "keywords": ["dry skin", "dryness", "hydrat", "hyaluronic", "ceramide", "moistur",
+                     "flaky", "intense hydration", "deep hydration", "nourish", "glycerin"],
+        "sort_order": 3, "is_active": True,
+    },
+    {
+        "slug": "oil-sebum", "name": "Oil & Sebum Issues", "icon": "💦",
+        "tagline": "Oily · T-zone · Large pores",
+        "subs": ["Oily Skin", "Excess Sebum", "Greasy T-zone", "Enlarged Pores"],
+        "accent_from": "#fef3c7", "accent_to": "#fde68a", "accent_text": "#78350f",
+        "keywords": ["oily skin", "oily/acne", "sebum", "mattif", "oil control", "niacinamide",
+                     "t-zone", "t zone", "shine control"],
+        "sort_order": 4, "is_active": True,
+    },
+    {
+        "slug": "aging", "name": "Aging Concerns", "icon": "✨",
+        "tagline": "Fine lines · Wrinkles · Sagging",
+        "subs": ["Fine Lines", "Wrinkles", "Sagging Skin", "Loss of Elasticity", "Crow's Feet", "Neck Aging"],
+        "accent_from": "#fce7f3", "accent_to": "#fbcfe8", "accent_text": "#831843",
+        "keywords": ["anti-aging", "anti aging", "antiaging", "retinol", "retinoid", "retinal",
+                     "peptide", "wrinkle", "firming", "lifting", "bakuchiol", "collagen",
+                     "age reset", "youth", "anti-wrinkle", "rejuvenat"],
+        "sort_order": 5, "is_active": True,
+    },
+    {
+        "slug": "sensitivity", "name": "Sensitivity & Barrier Damage", "icon": "🌸",
+        "tagline": "Redness · Irritation · Reactive skin",
+        "subs": ["Sensitive Skin", "Redness", "Irritation", "Burning Sensation", "Damaged Barrier", "Allergic Reactions"],
+        "accent_from": "#fef2f2", "accent_to": "#fecaca", "accent_text": "#7f1d1d",
+        "keywords": ["sensitive", "soothing", "calming", "redness", "cica", "centella",
+                     "panthenol", "allantoin", "fragrance-free", "fragrance free", "hypoallergenic", "gentle"],
+        "sort_order": 6, "is_active": True,
+    },
+    {
+        "slug": "texture-pores", "name": "Texture & Pores", "icon": "🔍",
+        "tagline": "Open pores · Bumpy · Congested",
+        "subs": ["Open Pores", "Bumpy Skin", "Uneven Texture", "Congested Skin"],
+        "accent_from": "#f0fdf4", "accent_to": "#dcfce7", "accent_text": "#14532d",
+        "keywords": ["pore", "exfoliat", "smooth texture", "aha", "bha", "glycolic acid", "lactic acid",
+                     "pore minimizer", "pore refining"],
+        "sort_order": 7, "is_active": True,
+    },
+    {
+        "slug": "brightening-glow", "name": "Brightening & Glow", "icon": "💎",
+        "tagline": "Dull skin · Lack of glow",
+        "subs": ["Dull Skin", "Lack of Glow", "Tired-Looking Skin"],
+        "accent_from": "#fef9c3", "accent_to": "#fef08a", "accent_text": "#713f12",
+        "keywords": ["bright", "glow", "vitamin c", "vit-c", "radiance", "illuminating",
+                     "dull skin", "luminous", "ascorbic"],
+        "sort_order": 8, "is_active": True,
+    },
+    {
+        "slug": "under-eye", "name": "Under Eye Concerns", "icon": "👁️",
+        "tagline": "Dark circles · Puffiness · Eye bags",
+        "subs": ["Dark Circles", "Puffy Eyes", "Eye Bags", "Fine Lines Under Eyes"],
+        "accent_from": "#e0e7ff", "accent_to": "#c7d2fe", "accent_text": "#1e1b4b",
+        "keywords": ["under eye", "dark circle", "eye cream", "eye gel", "eye serum",
+                     "puffy eye", "caffeine", "eye patch", "eye mask"],
+        "sort_order": 9, "is_active": True,
+    },
+    {
+        "slug": "barrier-support", "name": "Hydration & Barrier Support", "icon": "🛡️",
+        "tagline": "Weak barrier · Moisture loss · Repair",
+        "subs": ["Weak Barrier", "Moisture Loss", "Skin Repair"],
+        "accent_from": "#ecfeff", "accent_to": "#cffafe", "accent_text": "#164e63",
+        "keywords": ["barrier repair", "moisture barrier", "skin barrier", "squalane",
+                     "phytosphingosine", "recovery balm", "barrier cream"],
+        "sort_order": 10, "is_active": True,
+    },
+    {
+        "slug": "skin-conditions", "name": "Infection & Skin Conditions", "icon": "🩺",
+        "tagline": "Eczema · Psoriasis · Rosacea",
+        "subs": ["Eczema", "Psoriasis", "Rosacea", "Fungal Acne", "Dermatitis"],
+        "accent_from": "#faf5ff", "accent_to": "#e9d5ff", "accent_text": "#581c87",
+        "keywords": ["eczema", "psoriasis", "rosacea", "dermatitis", "fungal", "atopic",
+                     "anti-itch", "anti itch"],
+        "sort_order": 11, "is_active": True,
+    },
+    {
+        "slug": "sun-protection", "name": "Sun Protection", "icon": "☀️",
+        "tagline": "SPF · UV · Photoaging · Sunburn",
+        "subs": ["UV Damage", "Photoaging", "Sunburn", "Tanning Prevention"],
+        "accent_from": "#fef3c7", "accent_to": "#fed7aa", "accent_text": "#7c2d12",
+        "keywords": ["sunscreen", "spf", "uv protect", "uva", "uvb", "pa+", "sun protect",
+                     "broad spectrum", "after sun"],
+        "sort_order": 12, "is_active": True,
+    },
+    {
+        "slug": "mens-skincare", "name": "Men's Skincare", "icon": "🧔",
+        "tagline": "Razor bumps · Ingrown · Beard",
+        "subs": ["Razor Bumps", "Ingrown Hair", "Post-Shave Irritation"],
+        "accent_from": "#e7e5e4", "accent_to": "#d6d3d1", "accent_text": "#1c1917",
+        "keywords": ["men's", " men ", "shave", "razor", "ingrown", "beard", "post-shave",
+                     "for men", "male grooming"],
+        "sort_order": 13, "is_active": True,
+    },
+]
+
+
+# ============================================================
+# SKINCARE — 16 main categories with subs (user's Jan 2026 spec)
+# Stored as: db.categories (top-level) + db.subcategories (sub items)
+# ============================================================
+SKINCARE_CATEGORIES = [
+    {"slug": "cleansers", "name": "Cleansers", "icon": "🧼", "sort_order": 1,
+     "subs": [("face-wash", "Face Wash"), ("gel-cleanser", "Gel Cleanser"),
+              ("foam-cleanser", "Foam Cleanser"), ("cream-cleanser", "Cream Cleanser"),
+              ("oil-cleanser", "Oil Cleanser"), ("micellar-water", "Micellar Water"),
+              ("cleansing-balm", "Cleansing Balm")],
+     "keywords": ["cleanser", "face wash", "facewash", "micellar", "cleansing"]},
+    {"slug": "exfoliators", "name": "Exfoliators", "icon": "✨", "sort_order": 2,
+     "subs": [("face-scrub", "Face Scrub"), ("chemical-exfoliant", "Chemical Exfoliant"),
+              ("aha-exfoliant", "AHA Exfoliant"), ("bha-exfoliant", "BHA Exfoliant"),
+              ("peeling-solution", "Peeling Solution"), ("enzyme-peel", "Enzyme Peel")],
+     "keywords": ["face scrub", "scrub", "exfoliat", "peel", "aha", "bha", "enzyme"]},
+    {"slug": "toners-mists", "name": "Toners & Mists", "icon": "💦", "sort_order": 3,
+     "subs": [("toner", "Toner"), ("face-mist", "Face Mist"),
+              ("hydrating-mist", "Hydrating Mist"), ("exfoliating-toner", "Exfoliating Toner")],
+     "keywords": ["toner", "face mist", "mist", "essence water"]},
+    {"slug": "serums-treatments", "name": "Serums & Treatments", "icon": "💎", "sort_order": 4,
+     "subs": [("vitamin-c-serum", "Vitamin C Serum"),
+              ("hyaluronic-acid-serum", "Hyaluronic Acid Serum"),
+              ("niacinamide-serum", "Niacinamide Serum"),
+              ("retinol-serum", "Retinol Serum"),
+              ("salicylic-acid-serum", "Salicylic Acid Serum"),
+              ("peptide-serum", "Peptide Serum"),
+              ("brightening-serum", "Brightening Serum"),
+              ("anti-acne-serum", "Anti-Acne Serum")],
+     "keywords": ["serum", "treatment serum", "booster serum"]},
+    {"slug": "moisturizers", "name": "Moisturizers", "icon": "🧴", "sort_order": 5,
+     "subs": [("gel-moisturizer", "Gel Moisturizer"),
+              ("cream-moisturizer", "Cream Moisturizer"),
+              ("lotion", "Lotion"), ("night-cream", "Night Cream"),
+              ("barrier-repair-cream", "Barrier Repair Cream")],
+     "keywords": ["moisturiz", "moisturis", "face cream", "day cream", "night cream",
+                  "face lotion", "hydrating cream"]},
+    {"slug": "sunscreens", "name": "Sunscreens", "icon": "☀️", "sort_order": 6,
+     "subs": [("gel-sunscreen", "Gel Sunscreen"), ("cream-sunscreen", "Cream Sunscreen"),
+              ("mineral-sunscreen", "Mineral Sunscreen"),
+              ("tinted-sunscreen", "Tinted Sunscreen"),
+              ("spray-sunscreen", "Spray Sunscreen"), ("stick-sunscreen", "Stick Sunscreen")],
+     "keywords": ["sunscreen", "sunblock", "spf", "sun protect"]},
+    {"slug": "masks-packs", "name": "Masks & Packs", "icon": "🧖", "sort_order": 7,
+     "subs": [("clay-mask", "Clay Mask"), ("sheet-mask", "Sheet Mask"),
+              ("sleeping-mask", "Sleeping Mask"), ("peel-off-mask", "Peel-Off Mask"),
+              ("mud-mask", "Mud Mask"), ("hydrating-mask", "Hydrating Mask")],
+     "keywords": ["face mask", "sheet mask", "clay mask", "mud mask", "sleeping mask",
+                  "face pack", "peel-off"]},
+    {"slug": "spot-treatments", "name": "Spot Treatments", "icon": "🎯", "sort_order": 8,
+     "subs": [("acne-patch", "Acne Patch"), ("spot-corrector", "Spot Corrector"),
+              ("pimple-gel", "Pimple Gel"), ("scar-treatment", "Scar Treatment")],
+     "keywords": ["acne patch", "pimple patch", "spot corrector", "pimple gel", "scar treatment",
+                  "scar gel"]},
+    {"slug": "eye-care", "name": "Eye Care", "icon": "👁️", "sort_order": 9,
+     "subs": [("eye-cream", "Eye Cream"), ("eye-gel", "Eye Gel"),
+              ("under-eye-patch", "Under Eye Patch")],
+     "keywords": ["eye cream", "eye gel", "under eye patch", "eye serum", "under-eye"]},
+    {"slug": "lip-care", "name": "Lip Care", "icon": "💋", "sort_order": 10,
+     "subs": [("lip-balm", "Lip Balm"), ("lip-mask", "Lip Mask"),
+              ("lip-scrub", "Lip Scrub"), ("lip-oil", "Lip Oil")],
+     "keywords": ["lip balm", "lip mask", "lip scrub", "lip oil", "lip treatment"]},
+    {"slug": "face-oils", "name": "Face Oils", "icon": "🫒", "sort_order": 11,
+     "subs": [("facial-oil", "Facial Oil"), ("overnight-oil", "Overnight Oil"),
+              ("glow-oil", "Glow Oil")],
+     "keywords": ["face oil", "facial oil", "glow oil", "overnight oil"]},
+    {"slug": "essences-ampoules", "name": "Essences & Ampoules", "icon": "💧", "sort_order": 12,
+     "subs": [("essence", "Essence"), ("ampoule", "Ampoule"), ("booster", "Booster")],
+     "keywords": ["essence", "ampoule", "skin booster"]},
+    {"slug": "barrier-care", "name": "Skin Repair & Barrier Care", "icon": "🛡️", "sort_order": 13,
+     "subs": [("cica-cream", "Cica Cream"), ("ceramide-cream", "Ceramide Cream"),
+              ("recovery-balm", "Recovery Balm")],
+     "keywords": ["cica cream", "ceramide cream", "recovery balm", "barrier cream", "repair balm"]},
+    {"slug": "brightening-products", "name": "Brightening Products", "icon": "💡", "sort_order": 14,
+     "subs": [("pigmentation-cream", "Pigmentation Cream"),
+              ("dark-spot-corrector", "Dark Spot Corrector"),
+              ("glow-cream", "Glow Cream")],
+     "keywords": ["brightening cream", "glow cream", "pigmentation cream", "dark spot cream"]},
+    {"slug": "anti-aging-products", "name": "Anti-Aging Products", "icon": "⏳", "sort_order": 15,
+     "subs": [("retinol-cream", "Retinol Cream"),
+              ("firming-cream", "Firming Cream"),
+              ("wrinkle-treatment", "Wrinkle Treatment")],
+     "keywords": ["retinol cream", "firming cream", "wrinkle cream", "anti-aging cream",
+                  "anti-wrinkle"]},
+    {"slug": "body-skincare", "name": "Body Skincare", "icon": "🛁", "sort_order": 16,
+     "subs": [("body-lotion", "Body Lotion"), ("body-butter", "Body Butter"),
+              ("body-wash", "Body Wash"), ("body-scrub", "Body Scrub"),
+              ("body-oil", "Body Oil"), ("hand-cream", "Hand Cream"),
+              ("foot-cream", "Foot Cream")],
+     "keywords": ["body lotion", "body wash", "body butter", "body scrub", "body oil",
+                  "hand cream", "foot cream", "shower gel"]},
+]
+
+
+# ============================================================
+# COSMETICS — 6 main categories with rich sub-categories
+# (NOTE: user will provide a final cosmetics list; this is a sane
+# default that covers the standard makeup taxonomy.)
+# ============================================================
+COSMETICS_CATEGORIES = [
+    {"slug": "face-makeup", "name": "Face", "icon": "🎭", "sort_order": 20,
+     "subs": [("foundation", "Foundation"), ("concealer", "Concealer"),
+              ("bb-cream", "BB Cream"), ("cc-cream", "CC Cream"),
+              ("primer", "Primer"), ("compact", "Compact"),
+              ("loose-powder", "Loose Powder"), ("setting-powder", "Setting Powder"),
+              ("blush", "Blush"), ("bronzer", "Bronzer"),
+              ("highlighter", "Highlighter"), ("contour", "Contour"),
+              ("setting-spray", "Setting Spray"), ("tinted-moisturizer", "Tinted Moisturizer"),
+              ("color-corrector", "Color Corrector"), ("face-mist-makeup", "Face Mist"),
+              ("sindoor", "Sindoor")],
+     "keywords": ["foundation", "concealer", "bb cream", "cc cream", "face primer",
+                  "compact", "loose powder", "setting powder", "face powder",
+                  "compact powder", "banana powder", "finishing powder", "translucent powder",
+                  "blush", "bronzer", "rouge", "highlighter", "highlighting",
+                  "contour", "setting spray", "fixer spray", "makeup fixer",
+                  "tinted moisturiz", "color corrector", "colour corrector",
+                  "sindoor", "primer"]},
+    {"slug": "lips", "name": "Lips", "icon": "💋", "sort_order": 21,
+     "subs": [("lipstick", "Lipstick"), ("liquid-lipstick", "Liquid Lipstick"),
+              ("matte-lipstick", "Matte Lipstick"), ("lip-crayon", "Lip Crayon"),
+              ("lip-gloss", "Lip Gloss"), ("lip-liner", "Lip Liner"),
+              ("lip-tint", "Lip Tint"), ("lip-stain", "Lip Stain"),
+              ("lip-plumper", "Lip Plumper"), ("lip-primer", "Lip Primer")],
+     "keywords": ["lipstick", "liquid lipstick", "matte lip", "lip crayon", "lip pencil",
+                  "lip gloss", "lip liner", "lip tint", "lip stain", "lip plumper",
+                  "lip color", "lip colour", "lip & cheek tint", "lippy", "lippie",
+                  "powder bullet", "powder bullett", "lip bullet"]},
+    {"slug": "eyes", "name": "Eyes", "icon": "👁️", "sort_order": 22,
+     "subs": [("kajal", "Kajal"), ("eyeliner", "Eyeliner"),
+              ("liquid-eyeliner", "Liquid Eyeliner"), ("gel-eyeliner", "Gel Eyeliner"),
+              ("mascara", "Mascara"), ("eye-shadow", "Eye Shadow"),
+              ("eye-shadow-palette", "Eye Shadow Palette"),
+              ("eyebrow-pencil", "Eyebrow Pencil"), ("eyebrow-gel", "Eyebrow Gel"),
+              ("brow-powder", "Brow Powder"), ("eye-primer", "Eye Primer"),
+              ("false-lashes", "False Eyelashes"),
+              ("under-eye-concealer-makeup", "Under-Eye Concealer"),
+              ("eye-makeup-remover", "Eye Makeup Remover")],
+     "keywords": ["kajal", "kohl", "eyeliner", "eye liner", "mascara",
+                  "eye shadow", "eyeshadow", "eyebrow", "eye brow", "brow pencil",
+                  "brow gel", "brow powder", "false lash", "false eyelash",
+                  "eye primer", "eye makeup remover", "eyeconic"]},
+    {"slug": "nails", "name": "Nails", "icon": "💅", "sort_order": 23,
+     "subs": [("nail-polish", "Nail Polish"), ("nail-enamel", "Nail Enamel"),
+              ("nail-art", "Nail Art"), ("nail-care", "Nail Care"),
+              ("nail-strengthener", "Nail Strengthener"),
+              ("cuticle-oil", "Cuticle Oil"), ("nail-remover", "Nail Polish Remover")],
+     "keywords": ["nail polish", "nail enamel", "nail lacquer", "nail color", "nail colour",
+                  "nail art", "nail care", "nail strengthener", "cuticle", "nail remover"]},
+    {"slug": "tools-brushes", "name": "Tools & Brushes", "icon": "🖌️", "sort_order": 24,
+     "subs": [("face-brush", "Face Brush"), ("eye-brush", "Eye Brush"),
+              ("lip-brush", "Lip Brush"), ("brush-set", "Brush Sets"),
+              ("brush-cleaner", "Brush Cleaners"),
+              ("beauty-sponge", "Sponges & Blenders"),
+              ("eyelash-curler", "Eyelash Curlers"),
+              ("tweezer", "Tweezers"), ("sharpener", "Sharpeners"),
+              ("mirror", "Mirrors"), ("makeup-pouch", "Makeup Pouches")],
+     "keywords": ["makeup brush", "face brush", "eye brush", "lip brush", "brush set",
+                  "brush cleaner", "beauty sponge", "puff", "blender",
+                  "eyelash curler", "tweezer", "sharpener", "compact mirror",
+                  "makeup pouch", "makeup bag"]},
+    {"slug": "makeup-kits", "name": "Makeup Kits & Combos", "icon": "🎁", "sort_order": 25,
+     "subs": [("starter-kit", "Starter Kits"), ("travel-kit", "Travel Kits"),
+              ("bridal-kit", "Bridal Kits"), ("gift-set", "Gift Sets"),
+              ("multi-palette", "Multi-Functional Palettes")],
+     "keywords": ["makeup kit", "makeup set", "starter kit", "travel kit", "bridal kit",
+                  "gift set", "gift box", "combo set", "multi-use palette"]},
+]
+
+
+# Niche detection — used when product name alone is ambiguous
+_COSMETICS_HARD_KW = [
+    "lipstick", "lippy", "lippie", "lip gloss", "lip liner", "lip crayon", "lip tint",
+    "lip stain", "lip plumper", "lip primer", "lip color", "lip colour", "lip bullet",
+    "powder bullet", "powder bullett",
+    "mascara", "kajal", "kohl", "eyeliner", "eye liner", "eye shadow", "eyeshadow",
+    "eye brow", "eyebrow", "brow pencil", "brow gel", "brow powder",
+    "false lash", "false eyelash",
+    "foundation", "concealer", "compact", "blush", "bronzer", "rouge",
+    "highlighter", "highlighting", "contour", "bb cream", "cc cream",
+    "setting spray", "fixer spray", "makeup fixer", "primer",
+    "tinted moisturiz", "color corrector", "colour corrector",
+    "loose powder", "setting powder", "face powder", "compact powder",
+    "banana powder", "finishing powder", "translucent powder",
+    "nail polish", "nail enamel", "nail lacquer", "nail color", "nail colour",
+    "nail art", "nail paint",
+    "makeup brush", "beauty sponge", "brush set",
+    "eyelash curler", "tweezer", "sharpener",
+    "matte lip", "liquid lip", "lip pencil", "sindoor",
+]
+
+_SKINCARE_HARD_KW = [
+    "serum", "moisturiz", "moisturis", "sunscreen", "sunblock", "spf", "toner",
+    "cleanser", "face wash", "facewash", "face cleanse", "face foam", "facial foam",
+    "face scrub", "face mask", "sheet mask", "clay mask", "mud mask",
+    "sleeping mask", "lip balm", "lip mask", "lip scrub", "lip oil",
+    "body lotion", "body wash", "body butter", "body scrub", "body oil",
+    "hand cream", "foot cream", "shower gel", "shower oil",
+    "face oil", "facial oil", "essence", "ampoule",
+    "cica", "ceramide", "retinol", "retinal", "niacinamide", "hyaluronic",
+    "vitamin c", "vit c", "vit-c", "salicylic", "glycolic", "lactic",
+    "kojic", "azelaic", "bakuchiol",
+    "eye cream", "eye gel", "under eye serum", "under-eye serum",
+    "acne patch", "pimple patch", "spot corrector", "scar gel",
+    "barrier repair", "recovery balm", "after sun",
+    "micellar", "cleansing balm", "exfoliat", "peeling solution",
+    "facial wash", "face mist", "rosewater",
+]
+
+
+def _normalize(text: Optional[str]) -> str:
+    """Lowercase + strip + collapse whitespace + remove punctuation noise."""
+    if not text:
+        return ""
+    t = text.lower().strip()
+    t = re.sub(r"[\u2013\u2014]", "-", t)  # em/en dashes -> hyphen
+    t = re.sub(r"\s+", " ", t)
+    return t
+
+
+def classify_product(name: str, description: str = "", brand: str = "",
+                     current_niche: Optional[str] = None) -> dict:
+    """Return {niche, category, subcategory, concerns:[]} based on name+description.
+
+    Matching strategy (longest keyword wins for specificity):
+      1. Niche detection — cosmetics keywords win, else skincare keywords.
+      2. Category — pick category with longest matching keyword inside niche.
+      3. Subcategory — pick sub whose slug-words appear in the name.
+      4. Concerns (skincare only) — collect up to 3 concern matches.
+    """
+    full = _normalize(f"{name} {description} {brand}")
+
+    # 1. Niche detection
+    niche = (current_niche or "").lower() or None
+    cosm_hits = sum(1 for k in _COSMETICS_HARD_KW if k in full)
+    skin_hits = sum(1 for k in _SKINCARE_HARD_KW if k in full)
+    if cosm_hits > skin_hits and cosm_hits > 0:
+        niche = "cosmetics"
+    elif skin_hits > 0:
+        niche = "skincare"
+    elif niche not in ("skincare", "cosmetics"):
+        # Final fallback — if currently anti-aging, keep it (flagship line)
+        niche = niche if niche == "anti-aging" else "skincare"
+
+    # 2. Category match (only within the resolved niche)
+    cat_pool = COSMETICS_CATEGORIES if niche == "cosmetics" else SKINCARE_CATEGORIES
+    best_cat = None
+    best_cat_score = 0
+    for cat in cat_pool:
+        for kw in cat.get("keywords") or []:
+            if kw in full:
+                if len(kw) > best_cat_score:
+                    best_cat_score = len(kw)
+                    best_cat = cat
+    if best_cat is None:
+        # No keyword matched. Use niche-appropriate generic bucket so the
+        # product is still browsable, but mark it for manual review.
+        # NOTE: previously defaulted to "moisturizers" which polluted that
+        # category with 2,800+ unrelated cosmetics products.
+        if niche == "cosmetics":
+            best_cat = next(c for c in COSMETICS_CATEGORIES if c["slug"] == "face-makeup")
+        elif niche == "anti-aging":
+            best_cat = next(c for c in SKINCARE_CATEGORIES if c["slug"] == "anti-aging-products")
+        else:
+            # Skincare uncategorized — park under "specialized" via barrier-care
+            best_cat = next(c for c in SKINCARE_CATEGORIES if c["slug"] == "barrier-care")
+        unclassified = True
+    else:
+        unclassified = False
+
+    # 3. Subcategory — pick a sub whose name-words are present in full text
+    best_sub_slug = None
+    best_sub_score = 0
+    for sub_slug, sub_name in best_cat.get("subs", []):
+        # Use slugified words + full sub name as test phrases
+        phrases = {sub_name.lower(), sub_slug.replace("-", " ")}
+        for phrase in phrases:
+            if phrase in full and len(phrase) > best_sub_score:
+                best_sub_score = len(phrase)
+                best_sub_slug = sub_slug
+
+    # 4. Concerns (skincare only) — collect up to 3
+    concerns: list[str] = []
+    if niche == "skincare":
+        # Score each concern, keep top 3 by best keyword match length
+        scored: list[tuple[int, str]] = []
+        for c in SKINCARE_CONCERNS:
+            best = 0
+            for kw in c.get("keywords") or []:
+                if kw in full and len(kw) > best:
+                    best = len(kw)
+            if best > 0:
+                scored.append((best, c["slug"]))
+        scored.sort(reverse=True)
+        concerns = [s for _, s in scored[:3]]
+
+    return {
+        "niche": niche,
+        "category": best_cat["slug"],
+        "subcategory": best_sub_slug,
+        "concerns": concerns,
+        "unclassified": unclassified,
+    }
+
+
+# ============================================================
+# FILTER TAGS (bestseller / luxury / trending / most_bought)
+# ============================================================
+# Tags are stored as `tags` array on each product. They power
+# the "Bestsellers / Luxury / Trending / Most-bought" rails on
+# category pages. Admin can override via PUT /admin/products/{slug}.
+
+LUXURY_PRICE_THRESHOLD = 1500   # ₹1500+ MRP = luxury candidate
+BESTSELLER_REVIEW_THRESHOLD = 800  # ≥800 reviews
+TRENDING_RATING_THRESHOLD = 4.5    # rating ≥ 4.5
+TRENDING_REVIEW_THRESHOLD = 200    # AND ≥ 200 reviews
+
+
+async def compute_product_tags(db) -> dict:
+    """Heuristic tagger. Re-computes tags for every product. Idempotent.
+
+    Heuristics (research-backed: these are signals e-commerce platforms use):
+      • bestseller   — top 15% by reviews_count OR badge="Bestseller"
+      • luxury       — mrp >= ₹1500 (premium tier)
+      • trending     — rating ≥ 4.5 AND reviews_count ≥ 200 AND not bestseller
+      • most_bought  — top 5% by orders_count (if available) else top 5% by reviews
+
+    Admin-overrides survive: any tag in product.tags that starts with `manual:`
+    is preserved on re-run (so admin can pin a product as `manual:luxury`).
+    """
+    # Pull all active product (subset of fields)
+    products = await db.products.find(
+        {"is_active": True},
+        {"_id": 0, "slug": 1, "mrp": 1, "reviews_count": 1, "rating": 1,
+         "badge": 1, "tags": 1, "total_orders": 1, "created_at": 1}
+    ).to_list(20000)
+
+    if not products:
+        return {"updated": 0}
+
+    # Build percentile thresholds
+    review_counts = sorted([p.get("reviews_count") or 0 for p in products], reverse=True)
+    bs_cutoff_idx = max(1, int(len(review_counts) * 0.15))  # top 15%
+    mb_cutoff_idx = max(1, int(len(review_counts) * 0.05))  # top 5%
+    bs_threshold = review_counts[bs_cutoff_idx - 1] if review_counts else 0
+    mb_threshold = review_counts[mb_cutoff_idx - 1] if review_counts else 0
+
+    # Use total_orders if any product has it set, else fall back to reviews
+    has_orders = any(p.get("total_orders") for p in products)
+    if has_orders:
+        orders = sorted([p.get("total_orders") or 0 for p in products], reverse=True)
+        mb_threshold = orders[mb_cutoff_idx - 1] if orders else 0
+
+    updated = 0
+    now = _now()
+    for p in products:
+        slug = p["slug"]
+        mrp = float(p.get("mrp") or 0)
+        rvw = int(p.get("reviews_count") or 0)
+        rating = float(p.get("rating") or 0)
+        badge = (p.get("badge") or "").lower()
+        existing = p.get("tags") or []
+        # Keep manual: overrides
+        manual_tags = [t for t in existing if isinstance(t, str) and t.startswith("manual:")]
+
+        new_tags: list[str] = []
+        is_bestseller = (rvw >= max(bs_threshold, BESTSELLER_REVIEW_THRESHOLD)) or ("bestseller" in badge)
+        if is_bestseller:
+            new_tags.append("bestseller")
+        if mrp >= LUXURY_PRICE_THRESHOLD:
+            new_tags.append("luxury")
+        if rating >= TRENDING_RATING_THRESHOLD and rvw >= TRENDING_REVIEW_THRESHOLD and not is_bestseller:
+            new_tags.append("trending")
+
+        if has_orders:
+            tot = int(p.get("total_orders") or 0)
+            if tot >= mb_threshold and tot > 0:
+                new_tags.append("most_bought")
+        else:
+            # Fallback: very-high reviews proxy
+            if rvw >= mb_threshold and rvw > 0:
+                new_tags.append("most_bought")
+
+        # Dedupe and merge
+        final = list(dict.fromkeys(manual_tags + new_tags))
+        await db.products.update_one(
+            {"slug": slug},
+            {"$set": {"tags": final, "tags_updated_at": now}}
+        )
+        updated += 1
+    return {"updated": updated, "thresholds": {
+        "bestseller_reviews": bs_threshold,
+        "most_bought": mb_threshold,
+        "luxury_mrp": LUXURY_PRICE_THRESHOLD,
+    }}
+
+
+# ============================================================
+# RESET — wipe + reseed canonical taxonomy
+# ============================================================
+async def reset_canonical_taxonomy(db) -> dict:
+    """Reset concerns + skincare/cosmetics categories + subcategories to the
+    canonical Jan-2026 user spec.
+
+    Anti-aging concern is preserved (flagship line uses it; we re-create it as
+    `aging` for the new spec but keep `anti-aging` as an alias for legacy data).
+    """
+    now = _now()
+
+    # 1. Wipe legacy concerns (keep none — full reset).
+    await db.concerns.delete_many({})
+    # 2. Wipe skincare + cosmetics categories.
+    await db.categories.delete_many({"niche": {"$in": ["skincare", "cosmetics"]}})
+    # 3. Wipe skincare + cosmetics subcategories.
+    await db.subcategories.delete_many({"niche": {"$in": ["skincare", "cosmetics"]}})
+
+    # 4. Seed concerns (13 mains, each with subs array).
+    concern_docs = []
+    for c in SKINCARE_CONCERNS:
+        concern_docs.append({
+            **{k: v for k, v in c.items() if k != "keywords"},
+            "niche": "skincare",
+            "created_at": now, "updated_at": now,
+        })
+    # Legacy alias concern so old products tagged "anti-aging" still resolve.
+    concern_docs.append({
+        "slug": "anti-aging",
+        "name": "Anti-Aging (Flagship)",
+        "icon": "✨",
+        "tagline": "Our flagship range",
+        "subs": ["Fine Lines", "Wrinkles", "Firming", "Brightening"],
+        "accent_from": "#dcfce7", "accent_to": "#bbf7d0", "accent_text": "#14532d",
+        "sort_order": 0,
+        "is_active": True,
+        "niche": "skincare",
+        "alias_of": "aging",
+        "created_at": now, "updated_at": now,
+    })
+    if concern_docs:
+        await db.concerns.insert_many(concern_docs, ordered=False)
+
+    # 5. Seed skincare categories + subcategories.
+    cat_docs, sub_docs = [], []
+    for cat in SKINCARE_CATEGORIES:
+        cat_docs.append({
+            "slug": cat["slug"], "name": cat["name"], "icon": cat["icon"],
+            "niche": "skincare", "group": "skincare", "is_parent": False,
+            "subs": [s[1] for s in cat["subs"]],
+            "sort_order": cat["sort_order"], "is_active": True,
+            "created_at": now, "updated_at": now,
+        })
+        for order, (sub_slug, sub_name) in enumerate(cat["subs"]):
+            sub_docs.append({
+                "slug": sub_slug, "name": sub_name,
+                "parent_category": cat["slug"], "niche": "skincare",
+                "sort_order": order, "is_active": True,
+                "created_at": now, "updated_at": now,
+            })
+
+    # 6. Seed cosmetics categories + subcategories.
+    for cat in COSMETICS_CATEGORIES:
+        cat_docs.append({
+            "slug": cat["slug"], "name": cat["name"], "icon": cat["icon"],
+            "niche": "cosmetics", "group": "cosmetics", "is_parent": True,
+            "subs": [s[1] for s in cat["subs"]],
+            "sort_order": cat["sort_order"], "is_active": True,
+            "created_at": now, "updated_at": now,
+        })
+        for order, (sub_slug, sub_name) in enumerate(cat["subs"]):
+            sub_docs.append({
+                "slug": sub_slug, "name": sub_name,
+                "parent_category": cat["slug"], "niche": "cosmetics",
+                "sort_order": order, "is_active": True,
+                "created_at": now, "updated_at": now,
+            })
+
+    if cat_docs:
+        await db.categories.insert_many(cat_docs, ordered=False)
+    if sub_docs:
+        await db.subcategories.insert_many(sub_docs, ordered=False)
+
+    # 7. Sentinel — block the legacy seeders from re-running.
+    await db.site_settings.update_one(
+        {"_id": "main"},
+        {"$set": {
+            "taxonomy_canonical_applied": True,
+            "taxonomy_canonical_applied_at": now,
+            # also flip the v2 flag so old code doesn't re-seed flat concerns
+            "taxonomy_v2_applied": True,
+        }},
+        upsert=True,
+    )
+
+    return {
+        "concerns": len(concern_docs),
+        "categories": len(cat_docs),
+        "subcategories": len(sub_docs),
+    }
+
+
+# ============================================================
+# RECLASSIFY all products (links every product to taxonomy)
+# ============================================================
+async def reclassify_all_products(db, batch_log: int = 500) -> dict:
+    """Walk all products and re-classify niche/category/subcategory/concerns
+    based on name + description + brand keywords."""
+    counters = {"updated": 0, "by_niche": {}, "by_category": {}, "by_subcat": {}}
+    cur = db.products.find(
+        {},
+        {"_id": 0, "slug": 1, "name": 1, "description": 1, "brand": 1,
+         "niche": 1, "category": 1, "subcategory": 1, "concerns": 1}
+    )
+    async for prod in cur:
+        # Preserve the flagship anti-aging niche; for everything else re-classify.
+        if prod.get("niche") == "anti-aging":
+            # Still ensure concerns + category remain valid; skip niche flip.
+            current_niche = "anti-aging"
+        else:
+            current_niche = prod.get("niche")
+        result = classify_product(
+            name=prod.get("name") or "",
+            description=prod.get("description") or "",
+            brand=prod.get("brand") or "",
+            current_niche=current_niche,
+        )
+        # Don't overwrite anti-aging niche back to skincare automatically.
+        if current_niche == "anti-aging":
+            result["niche"] = "anti-aging"
+
+        upd = {
+            "niche": result["niche"],
+            "category": result["category"],
+            "subcategory": result["subcategory"],
+            "concerns": result["concerns"],
+            "needs_review": result.get("unclassified", False),
+            "taxonomy_classified_at": _now(),
+        }
+        await db.products.update_one({"slug": prod["slug"]}, {"$set": upd})
+        counters["updated"] += 1
+        counters["by_niche"][result["niche"]] = counters["by_niche"].get(result["niche"], 0) + 1
+        counters["by_category"][result["category"]] = counters["by_category"].get(result["category"], 0) + 1
+        if result["subcategory"]:
+            counters["by_subcat"][result["subcategory"]] = counters["by_subcat"].get(result["subcategory"], 0) + 1
+        if counters["updated"] % batch_log == 0:
+            logger.info(f"[taxonomy_canonical] reclassified {counters['updated']} products...")
+    return counters
+
+
+# ============================================================
+# DEDUPE — collapse duplicate products by normalized name
+# ============================================================
+def _norm_name(name: str) -> str:
+    """Aggressive normalization for dedup matching."""
+    n = (name or "").lower().strip()
+    n = re.sub(r"[\u2013\u2014]", "-", n)
+    n = re.sub(r"[^a-z0-9 ]+", " ", n)
+    n = re.sub(r"\s+", " ", n).strip()
+    return n
+
+
+async def dedupe_products(db, dry_run: bool = False) -> dict:
+    """Find products with identical normalized names, keep the one with the
+    highest review_count (most established), deactivate the rest.
+
+    Marks duplicates with `is_active=False` and `dedup_merged_into=<keeper_slug>`
+    so admin can review.
+    """
+    by_key: dict[str, list[dict]] = {}
+    cur = db.products.find(
+        {},
+        {"_id": 0, "slug": 1, "name": 1, "reviews_count": 1, "rating": 1, "is_active": 1}
+    )
+    async for p in cur:
+        key = _norm_name(p.get("name") or "")
+        if not key:
+            continue
+        by_key.setdefault(key, []).append(p)
+
+    dupes = {k: v for k, v in by_key.items() if len(v) > 1}
+    duplicates_found = sum(len(v) - 1 for v in dupes.values())
+
+    if dry_run:
+        return {"groups": len(dupes), "duplicates_found": duplicates_found, "dry_run": True}
+
+    deactivated = 0
+    now = _now()
+    for key, group in dupes.items():
+        # Sort by reviews desc, then rating desc — best one wins.
+        group.sort(key=lambda p: (p.get("reviews_count") or 0, p.get("rating") or 0), reverse=True)
+        keeper = group[0]
+        for loser in group[1:]:
+            if not loser.get("is_active"):
+                continue  # already disabled
+            await db.products.update_one(
+                {"slug": loser["slug"]},
+                {"$set": {
+                    "is_active": False,
+                    "dedup_merged_into": keeper["slug"],
+                    "dedup_at": now,
+                }}
+            )
+            deactivated += 1
+    return {"groups": len(dupes), "duplicates_found": duplicates_found,
+            "deactivated": deactivated, "dry_run": False}
