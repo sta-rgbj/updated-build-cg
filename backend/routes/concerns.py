@@ -220,16 +220,30 @@ async def get_category_with_products(
     if not category:
         raise HTTPException(status_code=404, detail="Category not found")
 
-    query = {"is_active": True, "category": slug}
+    # Match products whose category OR subcategory slug matches. This lets
+    # /category/concealer (a subcategory) return the 242 products stored as
+    # category=face-makeup + subcategory=concealer.
+    query = {
+        "is_active": True,
+        "$or": [{"category": slug}, {"subcategory": slug}],
+    }
     if search and search.strip():
         import re as _re
         safe = _re.escape(search.strip())
-        query["$or"] = [
-            {"name":        {"$regex": safe, "$options": "i"}},
-            {"description": {"$regex": safe, "$options": "i"}},
-            {"brand":       {"$regex": safe, "$options": "i"}},
-            {"tags":        {"$regex": safe, "$options": "i"}},
-        ]
+        # Wrap existing $or in $and to keep the category-OR-subcategory filter
+        # alongside the search-OR filter.
+        query = {
+            "is_active": True,
+            "$and": [
+                {"$or": [{"category": slug}, {"subcategory": slug}]},
+                {"$or": [
+                    {"name":        {"$regex": safe, "$options": "i"}},
+                    {"description": {"$regex": safe, "$options": "i"}},
+                    {"brand":       {"$regex": safe, "$options": "i"}},
+                    {"tags":        {"$regex": safe, "$options": "i"}},
+                ]},
+            ],
+        }
 
     sort_spec = {
         "sort_order": [("sort_order", 1), ("name", 1)],
