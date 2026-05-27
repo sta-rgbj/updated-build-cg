@@ -376,7 +376,96 @@ COSMETICS_CATEGORIES = [
 
 
 # ============================================================
-# COSMETICS HOMEPAGE CONFIG (user's Jan 2026 spec)
+# SUBCATEGORY ICONS — unique emoji per sub so the hub tiles
+# don't all show the parent's icon. Falls back to parent icon
+# if a sub slug isn't listed here.
+# ============================================================
+SUBCAT_ICONS = {
+    # ----- Cosmetics: Face -----
+    "face-primer": "🪞", "concealer": "🩹", "foundation": "🧴",
+    "compact": "⚪", "contour": "🌗", "loose-powder": "🌸",
+    "blush": "🌷", "bb-cc-cream": "💧", "highlighters": "✨",
+    "setting-spray": "💨", "makeup-remover": "🧼", "sindoor": "🔴",
+    "tinted-moisturizer": "💦", "bronzer": "🌞",
+    # ----- Cosmetics: Lips -----
+    "lipstick": "💋", "liquid-lipstick": "💄", "lip-crayon": "✏️",
+    "lip-gloss": "✨", "lip-liner": "✒️", "lip-primer": "💋",
+    "lip-plumper": "🍒", "lip-tint": "🌹",
+    # ----- Cosmetics: Eyes -----
+    "kajal": "👁️", "eyeliner": "✒️", "mascara": "🪶",
+    "eye-shadow": "🌈", "eyebrow-enhancers": "🪡", "eye-primer": "👀",
+    "false-eyelashes": "🦋", "eye-makeup-remover": "💧",
+    "under-eye-concealer": "🌙", "contact-lenses": "🔮",
+    # ----- Cosmetics: Nails -----
+    "nail-polish": "💅", "nail-enamel": "💎", "nail-art": "🎨",
+    "nail-care": "🌟", "nail-strengthener": "💪", "cuticle-oil": "🪻",
+    "nail-remover": "🧴",
+    # ----- Cosmetics: Tools & Brushes -----
+    "face-brush": "🖌️", "eye-brush": "🖌️", "lip-brush": "🖌️",
+    "brush-sets": "🎨", "brush-cleaners": "🧼",
+    "sponges-applicators": "🍡", "eyelash-curlers": "🌀",
+    "tweezers": "✂️", "sharpeners": "✏️", "mirrors": "🪞",
+    "makeup-pouches": "👛",
+    # ----- Cosmetics: Multi-Functional Palettes -----
+    "eye-shadow-palette": "🎨", "face-palette": "🎭",
+    "lip-palette": "💋", "cheek-palette": "🌸",
+    "all-in-one-palette": "🌈",
+    # ----- Cosmetics: Makeup Kits & Combos -----
+    "starter-kit": "🎁", "travel-kit": "🧳", "bridal-kit": "👰",
+    "gift-set": "🎀", "combo-set": "📦",
+    # ----- Skincare: Cleansers -----
+    "face-wash": "🧴", "gel-cleanser": "💧", "foam-cleanser": "🫧",
+    "cream-cleanser": "🥛", "oil-cleanser": "🫒",
+    "micellar-water": "💦", "cleansing-balm": "🍦",
+    # ----- Skincare: Exfoliators -----
+    "face-scrub": "🌰", "chemical-exfoliant": "⚗️",
+    "aha-exfoliant": "🧪", "bha-exfoliant": "🧬",
+    "peeling-solution": "🌊", "enzyme-peel": "🥝",
+    # ----- Skincare: Toners & Mists -----
+    "toner": "💧", "face-mist": "💨", "hydrating-mist": "💦",
+    "exfoliating-toner": "✨",
+    # ----- Skincare: Serums -----
+    "vitamin-c-serum": "🍊", "hyaluronic-acid-serum": "💧",
+    "niacinamide-serum": "🧪", "retinol-serum": "🌟",
+    "salicylic-acid-serum": "🎯", "peptide-serum": "🔬",
+    "brightening-serum": "✨", "anti-acne-serum": "🛡️",
+    # ----- Skincare: Moisturizers -----
+    "gel-moisturizer": "💎", "cream-moisturizer": "🥛",
+    "lotion": "🧴", "night-cream": "🌙",
+    "barrier-repair-cream": "🛡️",
+    # ----- Skincare: Sunscreens -----
+    "gel-sunscreen": "💧", "cream-sunscreen": "🧴",
+    "mineral-sunscreen": "⛰️", "tinted-sunscreen": "🎨",
+    "spray-sunscreen": "💨", "stick-sunscreen": "🖊️",
+    # ----- Skincare: Masks & Packs -----
+    "clay-mask": "🌿", "sheet-mask": "📜", "sleeping-mask": "😴",
+    "peel-off-mask": "🍃", "mud-mask": "🌋", "hydrating-mask": "💧",
+    # ----- Skincare: Spot Treatments -----
+    "acne-patch": "🩹", "spot-corrector": "🎯",
+    "pimple-gel": "💊", "scar-treatment": "🌱",
+    # ----- Skincare: Eye Care -----
+    "eye-cream": "👁️", "eye-gel": "💧", "under-eye-patch": "🌙",
+    # ----- Skincare: Lip Care -----
+    "lip-balm": "🍯", "lip-mask": "💋", "lip-scrub": "🍓",
+    "lip-oil": "✨",
+    # ----- Skincare: Face Oils -----
+    "facial-oil": "🌹", "overnight-oil": "🌙", "glow-oil": "✨",
+    # ----- Skincare: Essences -----
+    "essence": "💧", "ampoule": "💉", "booster": "🚀",
+    # ----- Skincare: Barrier Care -----
+    "cica-cream": "🌿", "ceramide-cream": "🛡️",
+    "recovery-balm": "🩹",
+    # ----- Skincare: Brightening -----
+    "pigmentation-cream": "🌗", "dark-spot-corrector": "🎯",
+    "glow-cream": "✨",
+    # ----- Skincare: Anti-Aging -----
+    "retinol-cream": "🌟", "firming-cream": "💪",
+    "wrinkle-treatment": "⏳",
+    # ----- Skincare: Body -----
+    "body-lotion": "🛁", "body-butter": "🧈", "body-wash": "🚿",
+    "body-scrub": "🌰", "body-oil": "💆", "hand-cream": "👐",
+    "foot-cream": "🦶",
+}
 # Featured nav strip + promo sections rendered on /cosmetics page.
 # Each entry has `kind`: "tag" (filter by tags array), "subcategory"
 # (filter by subcategory slug), "category" (filter by category slug),
@@ -841,7 +930,8 @@ async def reset_canonical_taxonomy(db) -> dict:
             # (CosmeticsCategoryHub component) can render them. It reads from
             # /api/categories and groups by `parent` + `is_parent`.
             cat_docs.append({
-                "slug": sub_slug, "name": sub_name, "icon": cat["icon"],
+                "slug": sub_slug, "name": sub_name,
+                "icon": SUBCAT_ICONS.get(sub_slug, cat["icon"]),
                 "niche": "skincare", "group": "skincare", "is_parent": False,
                 "parent": cat["slug"],
                 "sort_order": order, "is_active": True,
@@ -866,7 +956,8 @@ async def reset_canonical_taxonomy(db) -> dict:
             })
             # Flat-category row for the Cosmetics hub UI.
             cat_docs.append({
-                "slug": sub_slug, "name": sub_name, "icon": cat["icon"],
+                "slug": sub_slug, "name": sub_name,
+                "icon": SUBCAT_ICONS.get(sub_slug, cat["icon"]),
                 "niche": "cosmetics", "group": "cosmetics", "is_parent": False,
                 "parent": cat["slug"],
                 "sort_order": order, "is_active": True,
@@ -883,7 +974,7 @@ async def reset_canonical_taxonomy(db) -> dict:
         {"_id": "main"},
         {"$set": {
             "taxonomy_canonical_applied": True,
-            "taxonomy_canonical_version": "2026-01-cosmetics-v3",
+            "taxonomy_canonical_version": "2026-01-cosmetics-v4",
             "taxonomy_canonical_applied_at": now,
             "cosmetics_featured_nav": COSMETICS_FEATURED_NAV,
             "cosmetics_promo_sections": COSMETICS_PROMO_SECTIONS,

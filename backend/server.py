@@ -3325,7 +3325,7 @@ async def startup_seed():
     # (each with `subs` array), 16 skincare categories, 7 cosmetics categories.
     # Runs ONCE per version on startup (sentinel: taxonomy_canonical_version).
     # Also re-classifies every product and computes filter tags.
-    CANONICAL_VERSION = "2026-01-cosmetics-v3"
+    CANONICAL_VERSION = "2026-01-cosmetics-v4"
     try:
         settings = await db.site_settings.find_one(
             {"_id": "main"},
