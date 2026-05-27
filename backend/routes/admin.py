@@ -633,6 +633,16 @@ async def admin_recompute_tags(admin: bool = Depends(verify_admin)):
     return await compute_product_tags(db)
 
 
+@router.post("/products/cleanup-bad-brands")
+async def admin_cleanup_bad_brands(dry_run: bool = False, admin: bool = Depends(verify_admin)):
+    """Repair bad brand values from bulk imports: sheet names ('Sheet27'),
+    numeric / empty / 'nan' / 'null' strings. Extracts the real brand from
+    the product name's first word(s) when a known brand prefix matches;
+    otherwise sets brand=None. Pass dry_run=true to preview only."""
+    from services.taxonomy_canonical import cleanup_bad_brands
+    return await cleanup_bad_brands(db, dry_run=dry_run)
+
+
 @router.post("/taxonomy/cleanup-empty")
 async def admin_cleanup_empty_taxonomy(admin: bool = Depends(verify_admin)):
     """Auto-deactivate (sub)categories that have no products. Hides them from

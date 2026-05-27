@@ -1037,7 +1037,116 @@ async def reclassify_all_products(db, batch_log: int = 500) -> dict:
     # Auto-deactivate empty (sub)categories so the hub UI doesn't show empty tiles.
     cleanup = await cleanup_empty_taxonomy(db)
     counters["cleanup"] = cleanup
+    # Repair bad brand values (sheet names, blanks, numeric strings) — runs
+    # AFTER classify so the classifier still sees the raw text for niche hints.
+    brand_fix = await cleanup_bad_brands(db, dry_run=False)
+    counters["brand_fix"] = brand_fix
     return counters
+
+
+# ============================================================
+# BRAND CLEANUP — fix garbage brand values from Excel imports
+# (sheet names, page numbers, empty / placeholder strings).
+# Auto-extracts the real brand from the product name's first
+# 1-3 words when possible.
+# ============================================================
+
+# Known brand prefixes seen in product names — used to repair
+# products whose brand field is a sheet name. Extend as needed.
+_KNOWN_BRAND_PREFIXES = [
+    "Too Faced", "Fenty Beauty", "Charlotte Tilbury", "Huda Beauty",
+    "Mac", "L'Oreal Paris", "Loreal Paris", "Loreal", "Maybelline",
+    "Lakme", "Colorbar", "Nykaa", "Sugar", "Forever52", "Forever 52",
+    "Renee", "Swiss Beauty Select", "Swiss Beauty", "Kay Beauty",
+    "Pac", "Mamaearth", "Plum", "Revolution", "Krylon", "Lotus",
+    "Pilgrim", "Auric", "Fix Derma", "Fixderma", "Quench", "Cetaphil",
+    "Dermaco", "Minimalist", "Dot&Key", "Dot & Key", "Mirabella",
+    "The Face Shop", "Sebamed", "Aureana", "Aqualogia",
+    "Esteelauder", "Estee Lauder", "Dr Sheiths", "Cosrx",
+    "Laneige", "Laniege", "Cerave", "Bioderma", "The Ordinary",
+    "Foxtale", "Beauty Of Joseon", "Glow Recipe", "Tarte",
+    "Urban Decay", "Benefit", "Nars", "Bobbi Brown", "Clinique",
+    "Smashbox", "Stila", "Hourglass", "Pat McGrath", "Pixi",
+    "Milani", "Wet n Wild", "ELF", "e.l.f.", "Anastasia",
+    "Becca", "Tower 28", "Rare Beauty", "Patrick Ta",
+    "Mars", "Miss Claire", "Elle 18", "Elle18", "Insight",
+    "Blue Heaven", "Rimmel", "Revlon", "Chambor",
+    "Celesta Glow", "Celesta Beauty",
+]
+
+
+def _is_bad_brand(value) -> bool:
+    """True if `value` looks like Excel-import garbage instead of a brand."""
+    if value is None:
+        return True
+    s = str(value).strip()
+    if len(s) < 2:
+        return True
+    sl = s.lower()
+    if sl in {"nan", "none", "null", "unknown", "n/a", "na", "-", "tbd"}:
+        return True
+    if re.match(r"^(sheet|tab|page|column|row)\s*\d*$", sl):
+        return True
+    if re.match(r"^(untitled|new sheet|sheet\d+|book\d*)$", sl):
+        return True
+    if re.match(r"^\d+$", s):
+        return True
+    if re.match(r"^[a-z]\d+$", sl):
+        return True
+    return False
+
+
+def _extract_brand_from_name(name: str) -> Optional[str]:
+    """Find a known brand prefix at the start of the product name."""
+    if not name:
+        return None
+    name_lower = name.lower().strip()
+    for brand in sorted(_KNOWN_BRAND_PREFIXES, key=len, reverse=True):
+        if name_lower.startswith(brand.lower()):
+            return brand
+    return None
+
+
+async def cleanup_bad_brands(db, dry_run: bool = False) -> dict:
+    """Walk all products, fix garbage brand values (sheet names, blanks,
+    numeric strings) by extracting the real brand from the product name's
+    first word(s). If no known brand matches, sets brand=None.
+    Idempotent — safe to re-run. Runs automatically after every reclassify."""
+    from collections import Counter as _Counter
+    fixed_by_extract: list[dict] = []
+    set_to_null: list[str] = []
+    cur = db.products.find({}, {"_id": 0, "slug": 1, "name": 1, "brand": 1})
+    async for p in cur:
+        b = p.get("brand")
+        if not _is_bad_brand(b):
+            continue
+        extracted = _extract_brand_from_name(p.get("name") or "")
+        if extracted:
+            fixed_by_extract.append({"slug": p["slug"], "old": b, "new": extracted})
+            if not dry_run:
+                await db.products.update_one(
+                    {"slug": p["slug"]},
+                    {"$set": {"brand": extracted,
+                              "brand_fixed_at": _now(),
+                              "brand_was": str(b) if b is not None else None}}
+                )
+        else:
+            set_to_null.append(p["slug"])
+            if not dry_run:
+                await db.products.update_one(
+                    {"slug": p["slug"]},
+                    {"$set": {"brand": None,
+                              "brand_fixed_at": _now(),
+                              "brand_was": str(b) if b is not None else None}}
+                )
+    extract_summary = _Counter(item["new"] for item in fixed_by_extract)
+    return {
+        "fixed_by_extract": len(fixed_by_extract),
+        "set_to_null": len(set_to_null),
+        "extracted_brand_counts": dict(extract_summary),
+        "examples": fixed_by_extract[:10],
+        "dry_run": dry_run,
+    }
 
 
 # ============================================================

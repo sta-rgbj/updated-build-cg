@@ -208,3 +208,19 @@ PUT /api/admin/products/<slug> with {"niche":"cosmetics","category":"lips","subc
 | | `rating`, `reviews_count`, `badge` |
 
 Column names are case-insensitive. The classifier reads `name` + `description` + `brand` so accurate product-type words in the name = best routing.
+
+---
+
+## 🔧 Brand-cleanup endpoint (extra)
+
+`POST /api/admin/products/cleanup-bad-brands?dry_run=true|false`
+
+Repairs any brand value that's:
+- A sheet/tab/page/column/row name (e.g. `Sheet27`, `Sheet 2`, `Tab1`, `Page3`)
+- An empty / "nan" / "null" / "unknown" / "n/a" / "-" / "tbd" string
+- A purely numeric string (`123`)
+- A short letter+number code (`a1`, `b2`)
+
+For each match it tries to extract the real brand from the product name's first word(s) using the known-brand list (Too Faced, Fenty Beauty, Charlotte Tilbury, Huda Beauty, Lakme, Maybelline, Sugar, Colorbar, Nykaa, Swiss Beauty, MAC, Mars, etc.). If no known brand matches the prefix → sets brand=None so the product card hides the brand row cleanly instead of showing garbage.
+
+Already runs automatically at the end of every `POST /api/admin/taxonomy/reclassify-products`. You only need to call it directly if you want to inspect what would change (`dry_run=true`) or re-run after adding a new brand name to `_KNOWN_BRAND_PREFIXES`.
